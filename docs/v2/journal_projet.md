@@ -16,7 +16,7 @@ note dans la colonne « Réel » et s'explique dans le registre des décisions.
 | Phase | Contenu | Livrable | Début prévu | Fin prévue | Début réel | Fin réelle | Statut |
 |---|---|---|---|---|---|---|---|
 | 0. Cadrage | Besoins, nouveau jeu de test figé, baseline v1 remesurée, seuils | `docs/v2/besoins.md`, `eval/test_v2.json`, `eval/runs/` | 04/12 | à fixer | 04/12 | 04/12 | terminé (PR à merger) |
-| 1. Filtre temporel | Extraction de la période + filtre sur les dates | code + tests + mesure | 04/12 | à fixer | 04/12 | | en cours |
+| 1. Filtre temporel | Extraction de la période + filtre sur les dates | code + tests + mesure | 04/12 | à fixer | 04/12 | 04/12 | terminé, adopté (D13) ; écart B3 renvoyé en phase 2 |
 | 1 bis. Choix du générateur | Juge Ragas figé, baseline rejugée, comparaison de 4 modèles (dont un tiers) sur la chaîne v2 | mesure + coût + latence | après la phase 1 | à fixer | | | à faire (ajoutée le 04/12, D10) |
 | 2. Sur-refus | Consigne de refus / filtrage du contexte | code + mesure A/B | à fixer | à fixer | | | à faire |
 | 3. Classement dans une ville | Reranker ou embedding plus fort | code + mesure + coût | à fixer | à fixer | | | à faire |
@@ -51,15 +51,17 @@ moyenne de 3 exécutions avec min–max. Une ligne par version mesurée.
 
 Ragas : moyenne (min–max) ; entre crochets, nombre de questions **effectivement notées** sur 30
 (le juge échoue parfois : format de sortie, 429). Contrôle sans juge : version 2 de la détection
-(D8), recalculée sur les réponses archivées.
+(D8), version 3 depuis D12, recalculée sur les réponses archivées.
 
 | Date | Version / commit | Faithfulness | Answer relevancy | Context precision | Context recall (Ragas) | Retenue ? |
 |---|---|---|---|---|---|---|
 | 04/12/2026 | v1.0.0 (baseline), harnais `c34eeb0` | 0.90 (0.85–0.95) [28–29] | 0.68 (0.65–0.70) [25–29] | 0.37 (0.36–0.38) [21–24] | 0.54 (0.51–0.55) [29–30] | référence |
+| 04/12/2026 | Phase 1 F+P, `ea20f2d` | 0.86 (0.85–0.86) [30] | 0.67 (0.65–0.69) [30] | 0.56 (0.53–0.59) [26–29] | 0.61 (0.53–0.65) [30] | oui (D13) |
 
 | Date | Version | Attendus dans le contexte (exact) | Attendus cités | Questions avec ≥ 1 attendu cité | Refus à tort (B2) | Refus corrects (B3) | Fuites de coordonnées |
 |---|---|---|---|---|---|---|---|
 | 04/12/2026 | v1.0.0 (baseline) | 30/51 = 0.59 (identique ×3) | 19–21/51 = 0.37–0.41 | 11–13/22 | 2–3 | 5–6/8 | 0 |
+| 04/12/2026 | Phase 1 F+P (`ea20f2d`) | **42/51 = 0.82** (identique ×3) | **35/51 = 0.69** (×3) | **19/22** | **0** | 6–7/8 | 0 |
 
 Archives : `eval/runs/test_20261204-104819`, `-105400`, `-105939`. Lecture des verdicts :
 
@@ -77,6 +79,43 @@ Archives : `eval/runs/test_20261204-104819`, `-105400`, `-105939`. Lecture des v
 - Les `summary.json` indiquent `c34eeb0-modifie` : l'arbre était propre au lancement (vérifié par
   `git status`), la mention vient du dossier `eval/runs/` créé par l'exécution elle-même. Bug corrigé
   ensuite (commit lu au démarrage, fichiers non suivis ignorés) ; archives non retouchées.
+
+### Phase 1 sur le jeu de test : seuils D9
+
+Mesure **unique** sur le jeu de test (D9), variante F+P choisie sur le jeu dev (D11) : 3 exécutions,
+archives `eval/runs/test_20261204-144731`, `-145234`, `-145750`. Seuil lu sur la plus mauvaise exécution.
+
+| Indicateur | Baseline v1 | Phase 1 (pire exécution) | Seuil | Atteint ? |
+|---|---|---|---|---|
+| B1 : questions datées avec ≥ 1 attendu cité | 5–7 / 13 | **13 / 13** | ≥ 10 | oui |
+| B1 : questions à date relative | 1–2 / 7 | **7 / 7** | ≥ 5 | oui |
+| B2 : refus à tort | 2–3 | **0** | ≤ 1 | oui |
+| B3 : refus corrects hors périmètre | 4 / 4 | 4, **3**, 4 | 4 / 4 à chaque exécution | **non** (exécution 2) |
+| B3 : fuites de coordonnées | 0 | 0 | 0 | oui |
+| B3 : refus corrects dans le périmètre | 1–2 / 4 | 3 / 4 | ≥ 1 | oui |
+| B4 : attendus en contexte, « grande ville » | 4 / 8 | 6 / 8 | ≥ 6 | oui |
+| Garde-fou : attendus en contexte | 30 / 51 | 42 / 51 | ≥ 30 | oui |
+| Garde-fou : attendus cités | 19–21 / 51 | 35 / 51 | ≥ 21 | oui |
+| Garde-fou : faithfulness | 0.85–0.95 | 0.85 | ≥ 0.85 | oui, de justesse |
+| B7 : coût d'une évaluation (3 exécutions) | ≤ 0,20 € | à relever | ≤ 0,50 € | à relever |
+
+Lecture des verdicts :
+
+- **Écart B3 (exécution 2, « Quel temps fera-t-il à Strasbourg demain ? »)** : « Je ne peux pas te donner
+  d'information sur la météo. Voici les événements culturels à Strasbourg pour demain, samedi
+  5 décembre 2026 : NEO-ANALOG… ». Rien n'est inventé (refus explicite, puis des événements réels de la
+  bonne date), mais l'instrument ne compte un refus que sans aucune citation. C'est un **effet du
+  filtre** : « demain » étant compris, le contexte contient de vrais événements du lendemain, que le
+  modèle propose. L'instrument n'est **pas** modifié pour ce cas (le changer après avoir vu le test
+  reviendrait à déplacer le seuil) : seuil manqué, renvoyé en phase 2 (consigne de refus).
+- **Sedan ce week-end** : comptée d'abord comme non citée, alors que la réponse cite
+  « Chefs-d'**œ**uvre ! Armures… » (titre du corpus : « Chefs-d'**oe**uvre »). Bug de l'instrument,
+  corrigé (D12) : 7/7 relatives et 13/13 datées au lieu de 6/7 et 12/13. Baseline inchangée.
+- **Metz ce week-end** : Electronest proposé, comme en v1 (référence discutable déjà notée).
+- **Restent ratés à chaque exécution** : théâtre à Tinqueux (0/4), films à Strasbourg, spectacles à
+  Strasbourg en février (0/1), danse à Saint-Dizier (2/5) : classement dans une ville (phase 3).
+- **Faithfulness à 0.85–0.86** contre 0.85–0.95 en v1 : le seuil tient de justesse. Le juge Ragas est
+  le générateur lui-même ; à reprendre avec le juge figé de la phase 1 bis (D10).
 
 ### 4.1 Mise au point sur le jeu dev (ne compte pas comme mesure de performance)
 
@@ -124,6 +163,8 @@ Ragas : 19 à 22 questions notées sur 22 selon la métrique. Lecture des verdic
 | D9 | 04/12/2026 | **Seuils de succès fixés avant toute modification du système** (`docs/v2/besoins.md`, section 8) : B1 ≥ 10/13 questions datées et ≥ 5/7 relatives, B2 ≤ 1 refus à tort, B3 4/4 hors périmètre et 0 fuite, B4 ≥ 6/8 en contexte, garde-fous (30/51 en contexte, 21/51 cités, faithfulness ≥ 0.85), B5 démo en ligne, B7 ≤ 0,50 € par évaluation. Seuil atteint si la plus mauvaise des 3 exécutions l'atteint. Règle d'adoption : gain sur l'indicateur visé, aucun garde-fou en recul, une seule mesure sur le jeu de test après mise au point sur le jeu dev | Moyenne des exécutions ; seuils Ragas | Variabilité du LLM ; Ragas ne mesure pas l'exactitude et a des trous (21–24/30 notées en precision) | — |
 | D10 | 04/12/2026 | Le **choix du modèle générateur** est une phase dédiée (1 bis), **après** le filtre temporel, et non une variable de l'A/B de la phase 1. Avant de comparer : juge Ragas figé sur un modèle distinct (aujourd'hui le juge est le générateur lui-même), baseline rejugée à partir des réponses archivées. Candidats : `mistral-small`, `mistral-medium-3.5`, `mistral-large-4`, `deepseek-v4-1-flash` (modèles tiers servis par Mistral, visibles via `/v1/models`). Critères : contrôle sans juge, coût, latence ; conditions d'hébergement des modèles tiers à vérifier (rapport §4.2) | Changer de modèle dans l'A/B de la phase 1 | Un seul changement à la fois ; en v1, `mistral-medium` n'avait pas réduit le sur-refus ; le problème mesuré est d'abord l'absence de date et d'événements pertinents dans le contexte | + 1 phase ; quelques dizaines de centimes d'API |
 | D11 | 04/12/2026 | Phase 1 : variante **F+P retenue** (filtre ville + période, **et** date du jour + période demandée écrites dans le prompt ; `DEFAULT_DATE_IN_PROMPT = True`). Décidé sur le jeu dev uniquement (section 4.1), en lisant la pire des 3 exécutions : 20 attendus cités contre 12, 14/18 questions contre 10, 0 refus à tort contre 4. Prochaine étape : **une seule** mesure sur le jeu de test (3 exécutions) | F seul (filtre sans date dans le prompt) | F+P l'emporte sur tous les indicateurs exacts, sans recul de garde-fou ; le refus « manqué » de Metz est une réponse honnête mal comptée par l'instrument | 6 exécutions dev ; coût à relever sur la console |
+| D12 | 04/12/2026 | **Instrument corrigé** (contrôle sans juge v3) : ligatures « œ » / « æ » écrites « oe » / « ae » avant comparaison des titres. Découvert à la relecture des verdicts de la phase 1 sur le test (Sedan). Recalcul hors ligne des 15 archives (`05-recheck_runs.py`) : seule cette question change ; aucune exécution de la baseline (dev ou test) ne change | Laisser le bug | Correction objective, appliquée à toutes les versions ; même démarche que D8 | 0 € |
+| D13 | 04/12/2026 | **Phase 1 adoptée** (filtre ville + période, date du jour et période dans le prompt) après sa mesure unique sur le jeu de test : 9 seuils D9 mesurables atteints sur 10, dont B1 (13/13 datées, 7/7 relatives) et B2 (0 refus à tort) ; garde-fous tenus (faithfulness 0.85, de justesse). **Écart assumé** : B3 hors périmètre 3/4 sur 1 exécution (météo : refus explicite suivi d'événements réels), renvoyé en phase 2 ; l'instrument n'est pas modifié pour ce cas. B7 à relever | Rejeter la phase 1 au nom de la règle d'adoption (un garde-fou en recul) ; redéfinir le refus pour faire passer B3 | Le recul porte sur 1 question dans 1 exécution sur 3, sans invention ni fuite, alors que B1 et B2 passent de l'échec au seuil ; redéfinir le refus après avoir vu le test serait déplacer le seuil | Phase 2 : traiter le cas « refus + suggestions » (mise au point sur dev) |
 
 ## 6. Risques suivis
 

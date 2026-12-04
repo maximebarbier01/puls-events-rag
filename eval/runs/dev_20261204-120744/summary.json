@@ -18,7 +18,7 @@
     "context_recall": 22
   },
   "judge_free": {
-    "judge_free_version": 2,
+    "judge_free_version": 3,
     "n_questions": 22,
     "n_answerable": 18,
     "n_unanswerable": 4,

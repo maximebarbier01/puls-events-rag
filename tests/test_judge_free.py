@@ -31,6 +31,13 @@ def test_title_citation_ignores_case_accents_and_punctuation():
     assert not is_title_cited("Nuit d’ivresse", "Une soirée au Plateau de la Justice")
 
 
+def test_title_citation_ignores_ligatures():
+    # Cas réel (phase 1, jeu de test) : titre « oe » dans le corpus, « œ » dans la réponse.
+    title = "Chefs-d'oeuvre ! Armures de la collection des princes"
+    assert is_title_cited(title, "L'exposition « Chefs-d'œuvre ! Armures de la collection des princes »")
+    assert is_title_cited("Cœur de ville en fête", "Je vous conseille Coeur de ville en fête.")
+
+
 def test_refusal_requires_no_retrieved_event_cited():
     assert is_refusal("Aucun conte à Épinal n'est présent dans le contexte.", n_retrieved_cited=0)
     # « aucun autre … mais voici » cite un événement : ce n'est pas un refus.
