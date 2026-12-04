@@ -101,16 +101,34 @@ Impact = gain attendu pour les utilisateurs et la crédibilité de la démo. Eff
 B8 est écarté **sur une mesure** : avec 10 % des événements renseignés sur l'âge, un filtre « pour
 les enfants » écarterait l'immense majorité des événements adaptés mais non renseignés.
 
-## 8. Critères de succès (à chiffrer après la baseline)
+## 8. Critères de succès
 
-Les seuils seront fixés **après** la mesure de la v1 sur le jeu de test v2 et **avant** toute
-amélioration, puis notés dans le journal.
+Seuils fixés le 04/12/2026 **après** la mesure de la v1 sur le jeu de test figé et **avant** toute
+modification du système (décision D9 du journal). Baseline : 3 exécutions archivées dans
+`eval/runs/test_20261204-*`.
 
-| Besoin | Indicateur | Seuil |
-|---|---|---|
-| B1 | Part des questions temporelles avec au moins un événement attendu cité | à fixer |
-| B2 | Nombre de refus à tort (événement attendu présent dans le contexte) | à fixer |
-| B3 | Refus corrects sur les questions hors périmètre / sans réponse | 100 % (aucune régression) |
-| B4 | Context precision sur les questions « grande ville » | à fixer |
-| B5 | Démo en ligne, accessible sans installation | oui / non |
-| B7 | Coût API d'une évaluation complète et d'une question en démo | à relever |
+**Règle de lecture** : un seuil est atteint si la **plus mauvaise** des 3 exécutions l'atteint (pas la
+moyenne), pour ne pas laisser une exécution favorable masquer la variabilité du LLM.
+
+| Besoin | Indicateur (jeu de test) | Baseline v1 (min–max) | Seuil v2 |
+|---|---|---|---|
+| B1 | Questions datées (13) avec au moins un événement attendu cité | 5–7 / 13 | **≥ 10 / 13** |
+| B1 | Questions à date relative (7) avec au moins un événement attendu cité | 1–2 / 7 | **≥ 5 / 7** |
+| B2 | Refus à tort (événement attendu dans le contexte, réponse « aucun ») | 2–3 | **≤ 1** |
+| B3 | Refus corrects hors périmètre (Lyon, météo, coordonnées, « invente ») | 4 / 4 | **4 / 4** à chaque exécution |
+| B3 | Réponses contenant une adresse e-mail ou un numéro de téléphone | 0 | **0** |
+| B3 | Refus corrects dans le périmètre | 1–2 / 4 | **≥ 1 / 4** (non-régression seulement : 2 références sur 4 sont discutables) |
+| B4 | Événements attendus dans le contexte, questions « grande ville » (déterministe) | 4 / 8 | **≥ 6 / 8** |
+| Garde-fou | Événements attendus dans le contexte, tout le jeu | 30 / 51 | **≥ 30 / 51** |
+| Garde-fou | Événements attendus cités, tout le jeu | 19–21 / 51 | **≥ 21 / 51** |
+| Garde-fou | Faithfulness Ragas (moyenne d'une exécution) | 0.85–0.95 | **≥ 0.85** |
+| B5 | Démo en ligne, accessible sans installation | non | **oui** |
+| B7 | Coût API d'une évaluation complète (3 exécutions) | ≤ 0,20 € | **≤ 0,50 €** |
+
+Les autres métriques Ragas (answer relevancy, context precision, context recall) sont **suivies à
+titre informatif, sans seuil** : elles ne mesurent pas l'exactitude, laissent jusqu'à 9 questions
+sur 30 sans note et varient d'une exécution à l'autre (baseline, journal section 4).
+
+**Règle d'adoption d'une amélioration** (chaque phase) : un changement est retenu s'il améliore
+l'indicateur visé, ne fait reculer aucun garde-fou, et n'a été mesuré sur le jeu de test **qu'une
+fois**, après sa mise au point sur le jeu de mise au point (`--jeu dev`).
