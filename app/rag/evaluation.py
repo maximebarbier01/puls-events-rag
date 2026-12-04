@@ -30,7 +30,7 @@ from ragas.metrics import (
 )
 
 from app.data.preprocessing import preprocess
-from app.rag.chain import answer_question
+from app.rag.chain import RagAnswer, answer_question
 from app.vectorstore.build import build_index, chunk_documents, to_documents
 
 # Snapshot figé des données Open Agenda (Grand Est, événements à venir à cette date) sur
@@ -96,25 +96,34 @@ def build_snapshot_vectorstore(
     return build_index(chunks, embeddings)
 
 
-def build_ragas_dataset(
+def collect_answers(
     qa_pairs: list[dict], vectorstore: VectorStore, llm: BaseChatModel
+) -> list[RagAnswer]:
+    """Rejouer chaque question sur le VRAI pipeline RAG (pas de raccourci). Les réponses
+    servent à la fois à Ragas et au contrôle sans juge : une seule génération par question."""
+    return [answer_question(vectorstore, llm, pair["question"]) for pair in qa_pairs]
+
+
+def build_ragas_dataset(
+    qa_pairs: list[dict],
+    vectorstore: VectorStore,
+    llm: BaseChatModel,
+    answers: list[RagAnswer] | None = None,
 ) -> EvaluationDataset:
-    """Rejouer chaque question sur le VRAI pipeline RAG (pas de raccourci) pour
-    obtenir une réponse et des sources fraîches, et construire le dataset Ragas."""
-    samples = []
+    """Construire le dataset Ragas à partir des réponses du pipeline (générées ici si
+    elles ne sont pas fournies)."""
+    if answers is None:
+        answers = collect_answers(qa_pairs, vectorstore, llm)
 
-    for pair in qa_pairs:
-        result = answer_question(vectorstore, llm, pair["question"])
-
-        samples.append(
-            SingleTurnSample(
-                user_input=pair["question"],
-                response=result.answer,
-                retrieved_contexts=[doc.page_content for doc in result.sources],
-                reference=pair["reference_answer"],
-            )
+    samples = [
+        SingleTurnSample(
+            user_input=pair["question"],
+            response=result.answer,
+            retrieved_contexts=[doc.page_content for doc in result.sources],
+            reference=pair["reference_answer"],
         )
-
+        for pair, result in zip(qa_pairs, answers, strict=True)
+    ]
     return EvaluationDataset(samples=samples)
 
 
@@ -134,10 +143,11 @@ def run_evaluation(
     vectorstore: VectorStore,
     llm: BaseChatModel,
     embeddings: Embeddings,
+    answers: list[RagAnswer] | None = None,
 ) -> pd.DataFrame:
     """Construire le dataset Ragas et lancer l'évaluation. Retourne un DataFrame
     avec une ligne par question et une colonne par métrique."""
-    dataset = build_ragas_dataset(qa_pairs, vectorstore, llm)
+    dataset = build_ragas_dataset(qa_pairs, vectorstore, llm, answers=answers)
 
     ragas_llm = LangchainLLMWrapper(llm)
     ragas_embeddings = LangchainEmbeddingsWrapper(embeddings)
