@@ -1,5 +1,13 @@
 """
-Évaluer le système RAG avec Ragas sur le jeu de test annoté (eval/qa_dataset.json).
+Évaluer le système RAG avec Ragas sur un jeu de questions annoté.
+
+Deux jeux (voir EVAL_SETS dans app/rag/evaluation.py) :
+- `--jeu dev` (défaut, comportement de la v1) : eval/qa_dataset.json, snapshot du 24/09/2026.
+  Jeu de mise au point : on a le droit de régler le système dessus.
+- `--jeu test` : eval/test_v2.json, snapshot du 04/12/2026. Jeu de test figé : on ne règle
+  JAMAIS dessus, on y mesure seulement.
+
+    poetry run python scripts/04-evaluate_rag.py --jeu test
 
 L'évaluation s'exécute toujours sur le snapshot figé des données (eval/snapshot/), pas sur
 l'index de production : les événements à venir périment chaque jour, et les scores
@@ -11,48 +19,138 @@ métriques) : coûte quelques dizaines de centimes et prend une minute ou deux, 
 n'est volontairement pas un test pytest (pas lancé à chaque `pytest`).
 """
 
+import argparse
+import json
+import subprocess
+from datetime import datetime
 from pathlib import Path
+
+import pandas as pd
 
 from dotenv import load_dotenv
 
 from app.rag.chain import get_llm
 from app.rag.evaluation import (
-    SNAPSHOT_DATE,
-    SNAPSHOT_FILENAME,
+    EVAL_SETS,
     build_snapshot_vectorstore,
+    collect_answers,
     load_qa_dataset,
     run_evaluation,
 )
+from app.rag.judge_free import check_rag_answer, generic_segments, sources_of, summarize_checks
 from app.vectorstore.build import get_embeddings
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-SNAPSHOT_PATH = PROJECT_ROOT / "eval/snapshot" / SNAPSHOT_FILENAME
-QA_DATASET_PATH = PROJECT_ROOT / "eval/qa_dataset.json"
-RESULTS_PATH = PROJECT_ROOT / "eval/results.csv"
+EVAL_DIR = PROJECT_ROOT / "eval"
+RUNS_DIR = EVAL_DIR / "runs"
+
+
+def git_revision() -> str:
+    """Commit évalué (+ « -modifié » si l'arbre de travail n'est pas propre)."""
+    try:
+        sha = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+        # Fichiers suivis seulement : l'archive eval/runs/ créée par l'exécution elle-même
+        # ne doit pas faire passer l'arbre pour modifié.
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True
+        ).stdout
+        return sha + ("-modifie" if dirty.strip() else "")
+    except (OSError, subprocess.CalledProcessError):
+        return "inconnu"
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument(
+        "--jeu",
+        choices=sorted(EVAL_SETS),
+        default="dev",
+        help="jeu d'évaluation : dev (mise au point, défaut) ou test (figé, mesure seulement)",
+    )
+    return parser.parse_args()
 
 
 def main() -> None:
+    args = parse_args()
+    eval_set = EVAL_SETS[args.jeu]
+    dataset_path = EVAL_DIR / eval_set.dataset_filename
+    snapshot_path = EVAL_DIR / "snapshot" / eval_set.snapshot_filename
+    results_path = EVAL_DIR / eval_set.results_filename
+
+    revision = git_revision()  # lue AVANT l'exécution
     load_dotenv(PROJECT_ROOT / ".env")
 
-    qa_pairs = load_qa_dataset(QA_DATASET_PATH)
-    print(f"{len(qa_pairs)} questions chargées depuis {QA_DATASET_PATH}")
+    qa_pairs = load_qa_dataset(dataset_path)
+    print(f"Jeu {eval_set.name!r} : {len(qa_pairs)} questions chargées depuis {dataset_path}")
 
     embeddings = get_embeddings()
-    print(f"Construction de l'index du snapshot ({SNAPSHOT_DATE.date()})...")
-    vectorstore = build_snapshot_vectorstore(SNAPSHOT_PATH, SNAPSHOT_DATE, embeddings)
+    print(f"Construction de l'index du snapshot ({eval_set.snapshot_date.date()})...")
+    vectorstore = build_snapshot_vectorstore(snapshot_path, eval_set.snapshot_date, embeddings)
     llm = get_llm()
 
-    print("Évaluation en cours (appels réels à Mistral)...")
-    results_df = run_evaluation(qa_pairs, vectorstore, llm, embeddings)
+    print("Génération des réponses (appels réels à Mistral)...")
+    answers = collect_answers(qa_pairs, vectorstore, llm)
 
-    RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    results_df.to_csv(RESULTS_PATH, index=False)
-    print(f"Détail par question sauvegardé dans {RESULTS_PATH}")
+    print("Évaluation Ragas (juge Mistral)...")
+    results_df = run_evaluation(qa_pairs, vectorstore, llm, embeddings, answers=answers)
 
-    print("\nMoyennes par métrique :")
+    results_path.parent.mkdir(parents=True, exist_ok=True)
+    results_df.to_csv(results_path, index=False)
+    print(f"Détail par question sauvegardé dans {results_path}")
+
     numeric_columns = results_df.select_dtypes(include="number").columns
-    for col in numeric_columns:
-        print(f"  {col}: {results_df[col].mean():.3f}")
+    ragas_means = {col: round(float(results_df[col].mean()), 3) for col in numeric_columns}
+    print("\nMoyennes Ragas :")
+    for col, value in ragas_means.items():
+        print(f"  {col}: {value:.3f}")
+
+    # Contrôle sans juge : seulement si le jeu porte les événements attendus (jeu de test v2).
+    has_expected = all("expected_uids" in item for item in qa_pairs)
+    checks = []
+    if has_expected:
+        documents = getattr(getattr(vectorstore, "docstore", None), "_dict", {}).values()
+        generic = generic_segments([doc.metadata.get("title_fr") or "" for doc in documents])
+        checks = [
+            check_rag_answer(item, res, generic) for item, res in zip(qa_pairs, answers, strict=True)
+        ]
+    summary_checks = summarize_checks(pd.DataFrame(checks)) if checks else None
+    if summary_checks:
+        print("\nContrôle sans juge :")
+        for key, value in summary_checks.items():
+            print(f"  {key}: {value}")
+
+    # Archive de l'exécution, pour relire les verdicts et comparer les versions.
+    run_dir = RUNS_DIR / f"{eval_set.name}_{datetime.now():%Y%m%d-%H%M%S}"
+    run_dir.mkdir(parents=True)
+    results_df.to_csv(run_dir / "ragas.csv", index=False)
+    with open(run_dir / "details.jsonl", "w", encoding="utf-8") as f:
+        for i, (item, result) in enumerate(zip(qa_pairs, answers, strict=True)):
+            record = {
+                "question": item["question"],
+                "category": item.get("category"),
+                "answer": result.answer,
+                "retrieved": sources_of(result),
+            }
+            if checks:
+                record["checks"] = checks[i]
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    summary = {
+        "jeu": eval_set.name,
+        "dataset": eval_set.dataset_filename,
+        "snapshot": eval_set.snapshot_filename,
+        "git": revision,
+        "model": getattr(llm, "model", None),
+        "date": datetime.now().isoformat(timespec="seconds"),
+        "ragas": ragas_means,
+        # Nombre de questions effectivement notées par métrique (le juge peut échouer : format, 429).
+        "ragas_n_scored": {col: int(results_df[col].notna().sum()) for col in numeric_columns},
+        "judge_free": summary_checks,
+    }
+    summary_text = json.dumps(summary, ensure_ascii=False, indent=2) + "\n"
+    (run_dir / "summary.json").write_text(summary_text, encoding="utf-8")
+    print(f"\nExécution archivée dans {run_dir.relative_to(PROJECT_ROOT)}")
 
 
 if __name__ == "__main__":

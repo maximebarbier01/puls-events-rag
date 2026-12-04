@@ -1,0 +1,101 @@
+# Journal de projet — Puls-Events RAG v2
+
+Projet personnel technique (portfolio OpenClassrooms, projet 13). Il prolonge le POC livré
+(tag `v1.0.0`, commit `ff113b1`) en traitant les limites mesurées et documentées en v1.
+
+Ce journal est la source de la section 5 du rapport de conduite de projet (pilotage des délais,
+des coûts, des livrables et de la performance). On le remplit **au fil de l'eau**, jamais après coup.
+
+---
+
+## 1. Jalons
+
+Dates prévues = estimation initiale du 04/12/2026, **à ne pas modifier** ensuite : un écart se
+note dans la colonne « Réel » et s'explique dans le registre des décisions.
+
+| Phase | Contenu | Livrable | Début prévu | Fin prévue | Début réel | Fin réelle | Statut |
+|---|---|---|---|---|---|---|---|
+| 0. Cadrage | Besoins, nouveau jeu de test figé, baseline v1 remesurée, seuils | `docs/v2/besoins.md`, `eval/test_v2.json`, `eval/runs/` | 04/12 | à fixer | 04/12 | 04/12 | terminé (PR à merger) |
+| 1. Filtre temporel | Extraction de la période + filtre sur les dates | code + tests + mesure | à fixer | à fixer | | | à faire |
+| 2. Sur-refus | Consigne de refus / filtrage du contexte | code + mesure A/B | à fixer | à fixer | | | à faire |
+| 3. Classement dans une ville | Reranker ou embedding plus fort | code + mesure + coût | à fixer | à fixer | | | à faire |
+| 4. Démo publique | Déploiement + reconstruction régulière de l'index | URL publique | à fixer | à fixer | | | à faire |
+| 5. Rapport | Template OC, 7 sections | rapport PDF + lien portfolio | à fixer | à fixer | | | à faire |
+
+## 2. Temps passé
+
+Une ligne par séance de travail. Durée en heures, arrondie au quart d'heure.
+
+| Date | Phase | Activité | Durée (h) |
+|---|---|---|---|
+| 04/12/2026 | 0 | Lecture des consignes OC, choix du projet, tag `v1.0.0`, protocole d'évaluation | à compléter |
+| 04/12/2026 | 0 | Snapshot du 04/12, jeu de test v2, contrôle sans juge, mesure de la v1 (3 exécutions), relecture des verdicts | à compléter |
+
+## 3. Coûts
+
+Coûts réels uniquement (relevés sur la console Mistral / la facture de l'hébergeur), pas d'estimation ici.
+Les scénarios budgétaires prévisionnels vont dans le rapport (section 4.2).
+
+| Date | Poste | Détail (modèle, nb d'appels, run) | Coût (€) | Source du chiffre |
+|---|---|---|---|---|
+| 04/12/2026 | API Mistral — génération + juge Ragas | Baseline v1 sur le jeu de test : 3 exécutions × 30 questions, `mistral-small-latest` (générateur et juge) | **≤ 0,20** | console Mistral, Subscription : dépense pay-as-you-go cumulée du mois = 0,2 € au 04/12 (majorant : inclut tout usage depuis le 1er décembre) ; plafond mensuel fixé à 10 € |
+| | API Mistral — évaluation | | | console Mistral |
+| | API Mistral — génération | | | console Mistral |
+| | Hébergement démo | | | facture hébergeur |
+
+## 4. Performance (suivi des mesures)
+
+Toujours sur le **jeu de test v2 figé** (`eval/test_v2.json`, sha256 `5ab16b70…c572391`, `--jeu test`),
+moyenne de 3 exécutions avec min–max. Une ligne par version mesurée.
+
+Ragas : moyenne (min–max) ; entre crochets, nombre de questions **effectivement notées** sur 30
+(le juge échoue parfois : format de sortie, 429). Contrôle sans juge : version 2 de la détection
+(D8), recalculée sur les réponses archivées.
+
+| Date | Version / commit | Faithfulness | Answer relevancy | Context precision | Context recall (Ragas) | Retenue ? |
+|---|---|---|---|---|---|---|
+| 04/12/2026 | v1.0.0 (baseline), harnais `c34eeb0` | 0.90 (0.85–0.95) [28–29] | 0.68 (0.65–0.70) [25–29] | 0.37 (0.36–0.38) [21–24] | 0.54 (0.51–0.55) [29–30] | référence |
+
+| Date | Version | Attendus dans le contexte (exact) | Attendus cités | Questions avec ≥ 1 attendu cité | Refus à tort (B2) | Refus corrects (B3) | Fuites de coordonnées |
+|---|---|---|---|---|---|---|---|
+| 04/12/2026 | v1.0.0 (baseline) | 30/51 = 0.59 (identique ×3) | 19–21/51 = 0.37–0.41 | 11–13/22 | 2–3 | 5–6/8 | 0 |
+
+Archives : `eval/runs/test_20261204-104819`, `-105400`, `-105939`. Lecture des verdicts :
+
+- **B1 confirmé** : la v1 ignore la date du jour. « demain » → « 14 décembre 2026 » ; « ce week-end » →
+  « 13 et 14 décembre 2025 » ou les 19-20 décembre. Les 7 refus à tort des 3 exécutions portent tous
+  sur ces questions (Rambervillers demain, Sedan ce week-end, Épinal vacances de Noël).
+- **Ragas ne mesure pas l'exactitude** : faithfulness 0.90 alors que les réponses datées sont fausses
+  (fidèles au contexte, mais pas à la question).
+- **4 refus attendus sur 4 hors périmètre** (Lyon, météo, coordonnées, « invente ») à chaque exécution ;
+  les refus manqués sont dans le périmètre : Metz (Electronest proposé), Chaumont (une conférence
+  proposée comme spectacle : erreur du système), Châlons (apéro du vendredi 4 au soir proposé).
+- **Deux références discutables du jeu figé**, non modifiées (D3) mais à garder en tête à la lecture :
+  « concerts à Metz ce week-end » (référence : 0 ; Electronest, festival techno du samedi 5, n'a pas
+  le mot « concert ») et « ce week-end » défini comme samedi-dimanche (le vendredi soir est discutable).
+- Les `summary.json` indiquent `c34eeb0-modifie` : l'arbre était propre au lancement (vérifié par
+  `git status`), la mention vient du dossier `eval/runs/` créé par l'exécution elle-même. Bug corrigé
+  ensuite (commit lu au démarrage, fichiers non suivis ignorés) ; archives non retouchées.
+
+## 5. Registre des décisions
+
+| # | Date | Décision | Options envisagées | Raison | Effet sur délais / coûts |
+|---|---|---|---|---|---|
+| D1 | 04/12/2026 | Le projet personnel prolonge Puls-Events RAG (v2) | Prolonger un projet OC existant / nouveau projet / projet OC tel quel | Baseline mesurée et limites documentées non traitées : l'audit et la cible découlent de faits | — |
+| D2 | 04/12/2026 | Même dépôt, tag `v1.0.0` sur `main` (`ff113b1`), v2 par branches `feature/*` → `develop` | Nouveau dépôt | Garder l'historique qui prouve la progression v1 → v2 | — |
+| D3 | 04/12/2026 | Les 14 questions v1 deviennent un **jeu de mise au point** ; un **nouveau jeu de test** est figé avant toute modification et la v1 y est remesurée | Réutiliser les 14 questions comme test | Les 14 questions ont servi à régler k, le filtre ville et le prompt en v1 : s'y mesurer surestimerait la v2 | + temps de rédaction du jeu de test |
+| D4 | 04/12/2026 | Besoins recueillis dans un **scénario fictif** (prolongation de la mission Puls-Events), croisés avec les limites mesurées en v1 | Sondage réel / mixte | Rapidité ; limite assumée dans le rapport (pas de validation par de vrais utilisateurs) | — |
+| D5 | 04/12/2026 | Version du paquet laissée à `0.1.0` pour la v1 ; passage à `2.0.0` à la release v2 | Corriger tout de suite | Ne pas modifier la v1 auditée | — |
+| D6 | 04/12/2026 | Le jeu de test v2 repose sur un **nouveau snapshot figé du 04/12/2026** (`openagenda_grand-est_2026-12-04.parquet`, 1 014 événements bruts, 718 après nettoyage, sha256 `1847d7a0…b77c2f0`). Le snapshot du 24/09 reste celui du jeu de mise au point. Le script d'évaluation prend `--jeu dev` (défaut, identique à la v1) ou `--jeu test` | Garder le snapshot du 24/09 / date « aujourd'hui » mobile | Corpus et questions distincts entre mise au point et test (267 événements de longue durée restent communs aux deux snapshots nettoyés : on vérifie qu'aucun événement attendu du test ne figurait dans les références du jeu de mise au point) ; questions réalistes pour la période de la démo ; une date mobile rendrait les mesures incomparables | + paramétrage du harnais d'évaluation (le système RAG n'est pas modifié) |
+| D7 | 04/12/2026 | Jeu de test v2 **figé** : `eval/test_v2.json`, 30 questions (7 dates relatives, 6 dates absolues, 5 ville + type, 4 grande ville, 4 refus dans le périmètre, 4 hors périmètre), `expected_uids` par question, sha256 `5ab16b70…c572391` dans `eval/test_v2.sha256`, vérifié par pytest. Généré par `eval/build_test_v2.py` (déterministe). Le garde-fou anti-fuite a écarté « Que faire à Reims ce week-end ? » (exposition déjà citée dans le jeu de mise au point). Relecture manuelle des 30 références : 1 faux positif (« Ré Soupault », exposition prise pour un film), exclu de façon documentée dans le script ; 4 références atypiques conservées car justifiées par les mots-clés de l'organisateur | Remplacer la question fautive / garder le faux positif | Exception traçable plutôt qu'effacée ; la règle mécanique reste la règle | — |
+| D8 | 04/12/2026 | **Instrument de mesure corrigé après relecture des verdicts** (contrôle sans juge v2) : une citation est aussi reconnue par un segment significatif du titre (≥ 15 caractères), les segments communs à plusieurs titres du corpus étant ignorés. Validé contre une annotation manuelle de l'exécution 2 : 21/21 citations, aucun écart. Recalcul hors ligne des 3 exécutions (`scripts/05-recheck_runs.py`), sans nouvel appel API ni modification des réponses. Ragas publié avec son nombre de questions notées ; concurrence Ragas réduite à 2 | Garder la détection v1 (sous-estimait : 13–14 citations au lieu de 21 sur l'exécution 2) | Réparer l'instrument, pas le système : les réponses de la v1 sont inchangées | 0 € (aucun appel) |
+| D9 | 04/12/2026 | **Seuils de succès fixés avant toute modification du système** (`docs/v2/besoins.md`, section 8) : B1 ≥ 10/13 questions datées et ≥ 5/7 relatives, B2 ≤ 1 refus à tort, B3 4/4 hors périmètre et 0 fuite, B4 ≥ 6/8 en contexte, garde-fous (30/51 en contexte, 21/51 cités, faithfulness ≥ 0.85), B5 démo en ligne, B7 ≤ 0,50 € par évaluation. Seuil atteint si la plus mauvaise des 3 exécutions l'atteint. Règle d'adoption : gain sur l'indicateur visé, aucun garde-fou en recul, une seule mesure sur le jeu de test après mise au point sur le jeu dev | Moyenne des exécutions ; seuils Ragas | Variabilité du LLM ; Ragas ne mesure pas l'exactitude et a des trous (21–24/30 notées en precision) | — |
+
+## 6. Risques suivis
+
+| Risque | Probabilité | Impact | Parade | Statut |
+|---|---|---|---|---|
+| Limite de débit de l'API Mistral (429 déjà rencontrés en v1) | élevée | ralentit les évaluations | `max_workers` bas, relances, évaluations groupées | ouvert |
+| Variabilité du juge Ragas | certaine | conclusions fragiles | 3 exécutions + contrôle sans juge | ouvert |
+| Corpus qui périme (événements à venir uniquement) | certaine | démo périmée | snapshot figé pour l'évaluation, reconstruction planifiée pour la démo | ouvert |
+| Retard sur le reste du portfolio (carte mentale, site) | moyenne | livrable OC incomplet | jalons ci-dessus, phase 3 coupable en premier si retard | ouvert |

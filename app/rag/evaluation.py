@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import tempfile
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -18,7 +19,7 @@ import pandas as pd
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models import BaseChatModel
 from langchain_core.vectorstores import VectorStore
-from ragas import EvaluationDataset, SingleTurnSample, evaluate
+from ragas import EvaluationDataset, RunConfig, SingleTurnSample, evaluate
 from ragas.embeddings import LangchainEmbeddingsWrapper
 from ragas.llms import LangchainLLMWrapper
 from ragas.metrics import (
@@ -29,7 +30,7 @@ from ragas.metrics import (
 )
 
 from app.data.preprocessing import preprocess
-from app.rag.chain import answer_question
+from app.rag.chain import RagAnswer, answer_question
 from app.vectorstore.build import build_index, chunk_documents, to_documents
 
 # Snapshot figé des données Open Agenda (Grand Est, événements à venir à cette date) sur
@@ -38,6 +39,44 @@ from app.vectorstore.build import build_index, chunk_documents, to_documents
 # précis. Sans snapshot, les scores dériveraient de jour en jour sans que le système change.
 SNAPSHOT_FILENAME = "openagenda_grand-est_2026-09-24.parquet"
 SNAPSHOT_DATE = datetime(2026, 9, 24, tzinfo=timezone.utc)
+
+
+RAGAS_MAX_WORKERS = 2
+
+
+@dataclass(frozen=True)
+class EvalSet:
+    """Un jeu d'évaluation = un jeu de questions + LE snapshot figé sur lequel ses
+    références ont été calculées. Les deux vont ensemble : les mélanger fausserait la mesure."""
+
+    name: str
+    dataset_filename: str
+    snapshot_filename: str
+    snapshot_date: datetime
+    results_filename: str
+
+
+# v2 : deux jeux séparés (décisions D3 et D6 du journal de projet).
+# - "dev" : les 14 questions de la v1, qui ont servi à régler k, le filtre ville et le prompt.
+#   Jeu de MISE AU POINT : on a le droit de régler dessus.
+# - "test" : jeu figé sur un snapshot distinct (04/12/2026), jamais utilisé pour régler.
+#   Snapshot distinct (seuls des événements de longue durée sont communs aux deux).
+EVAL_SETS: dict[str, EvalSet] = {
+    "dev": EvalSet(
+        name="dev",
+        dataset_filename="qa_dataset.json",
+        snapshot_filename=SNAPSHOT_FILENAME,
+        snapshot_date=SNAPSHOT_DATE,
+        results_filename="results.csv",
+    ),
+    "test": EvalSet(
+        name="test",
+        dataset_filename="test_v2.json",
+        snapshot_filename="openagenda_grand-est_2026-12-04.parquet",
+        snapshot_date=datetime(2026, 12, 4, tzinfo=timezone.utc),
+        results_filename="results_test.csv",
+    ),
+}
 
 
 def load_qa_dataset(path: Path) -> list[dict]:
@@ -60,25 +99,34 @@ def build_snapshot_vectorstore(
     return build_index(chunks, embeddings)
 
 
-def build_ragas_dataset(
+def collect_answers(
     qa_pairs: list[dict], vectorstore: VectorStore, llm: BaseChatModel
+) -> list[RagAnswer]:
+    """Rejouer chaque question sur le VRAI pipeline RAG (pas de raccourci). Les réponses
+    servent à la fois à Ragas et au contrôle sans juge : une seule génération par question."""
+    return [answer_question(vectorstore, llm, pair["question"]) for pair in qa_pairs]
+
+
+def build_ragas_dataset(
+    qa_pairs: list[dict],
+    vectorstore: VectorStore,
+    llm: BaseChatModel,
+    answers: list[RagAnswer] | None = None,
 ) -> EvaluationDataset:
-    """Rejouer chaque question sur le VRAI pipeline RAG (pas de raccourci) pour
-    obtenir une réponse et des sources fraîches, et construire le dataset Ragas."""
-    samples = []
+    """Construire le dataset Ragas à partir des réponses du pipeline (générées ici si
+    elles ne sont pas fournies)."""
+    if answers is None:
+        answers = collect_answers(qa_pairs, vectorstore, llm)
 
-    for pair in qa_pairs:
-        result = answer_question(vectorstore, llm, pair["question"])
-
-        samples.append(
-            SingleTurnSample(
-                user_input=pair["question"],
-                response=result.answer,
-                retrieved_contexts=[doc.page_content for doc in result.sources],
-                reference=pair["reference_answer"],
-            )
+    samples = [
+        SingleTurnSample(
+            user_input=pair["question"],
+            response=result.answer,
+            retrieved_contexts=[doc.page_content for doc in result.sources],
+            reference=pair["reference_answer"],
         )
-
+        for pair, result in zip(qa_pairs, answers, strict=True)
+    ]
     return EvaluationDataset(samples=samples)
 
 
@@ -98,10 +146,11 @@ def run_evaluation(
     vectorstore: VectorStore,
     llm: BaseChatModel,
     embeddings: Embeddings,
+    answers: list[RagAnswer] | None = None,
 ) -> pd.DataFrame:
     """Construire le dataset Ragas et lancer l'évaluation. Retourne un DataFrame
     avec une ligne par question et une colonne par métrique."""
-    dataset = build_ragas_dataset(qa_pairs, vectorstore, llm)
+    dataset = build_ragas_dataset(qa_pairs, vectorstore, llm, answers=answers)
 
     ragas_llm = LangchainLLMWrapper(llm)
     ragas_embeddings = LangchainEmbeddingsWrapper(embeddings)
@@ -111,6 +160,8 @@ def run_evaluation(
         metrics=get_ragas_metrics(),
         llm=ragas_llm,
         embeddings=ragas_embeddings,
+        # Concurrence réduite : le tier Mistral renvoie des 429 au-delà (mesures du 04/12/2026).
+        run_config=RunConfig(max_workers=RAGAS_MAX_WORKERS),
     )
 
     return result.to_pandas()

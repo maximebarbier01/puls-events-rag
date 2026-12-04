@@ -22,6 +22,7 @@ index/
 *.faiss
 *.pkl
 eval/results.csv
+eval/results_test.csv
 
 # Présentation
 docs/generate_presentation.py
