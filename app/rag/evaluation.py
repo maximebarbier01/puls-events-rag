@@ -9,6 +9,7 @@ cohérent avec le reste du projet (pas de dépendance à un second fournisseur).
 
 from __future__ import annotations
 
+import ast
 import json
 import tempfile
 from dataclasses import dataclass
@@ -42,6 +43,12 @@ SNAPSHOT_DATE = datetime(2026, 9, 24, tzinfo=timezone.utc)
 
 
 RAGAS_MAX_WORKERS = 2
+# Juge Ragas FIGÉ, distinct de tous les modèles générateurs comparés (décision D14, phase 1 bis ;
+# GLM-5.3 et Large 4 écartés : modèles à raisonnement, trop lents et trop chers pour un juge ;
+# Large 3 « mistral-large-2512 » ne raisonne pas et n'est pas candidat) :
+# en v1 et en phase 1, le générateur se notait lui-même. Température 0 : le juge doit être stable.
+DEFAULT_JUDGE_MODEL = "mistral-large-2512"
+JUDGE_TEMPERATURE = 0.0
 
 
 @dataclass(frozen=True)
@@ -156,21 +163,49 @@ def run_evaluation(
     llm: BaseChatModel,
     embeddings: Embeddings,
     answers: list[RagAnswer] | None = None,
+    judge_llm: BaseChatModel | None = None,
 ) -> pd.DataFrame:
     """Construire le dataset Ragas et lancer l'évaluation. Retourne un DataFrame
-    avec une ligne par question et une colonne par métrique."""
+    avec une ligne par question et une colonne par métrique.
+
+    `judge_llm` : juge Ragas ; à défaut, le générateur se juge lui-même (comportement v1)."""
     dataset = build_ragas_dataset(qa_pairs, vectorstore, llm, answers=answers)
+    return judge_dataset(dataset, judge_llm or llm, embeddings)
 
-    ragas_llm = LangchainLLMWrapper(llm)
-    ragas_embeddings = LangchainEmbeddingsWrapper(embeddings)
 
+def judge_dataset(
+    dataset: EvaluationDataset, judge_llm: BaseChatModel, embeddings: Embeddings
+) -> pd.DataFrame:
+    """Noter un dataset Ragas avec le juge donné (les 4 métriques du projet)."""
     result = evaluate(
         dataset=dataset,
         metrics=get_ragas_metrics(),
-        llm=ragas_llm,
-        embeddings=ragas_embeddings,
+        llm=LangchainLLMWrapper(judge_llm),
+        embeddings=LangchainEmbeddingsWrapper(embeddings),
         # Concurrence réduite : le tier Mistral renvoie des 429 au-delà (mesures du 04/12/2026).
         run_config=RunConfig(max_workers=RAGAS_MAX_WORKERS),
     )
-
     return result.to_pandas()
+
+
+def dataset_from_ragas_csv(df: pd.DataFrame) -> EvaluationDataset:
+    """Reconstruire le dataset Ragas d'une exécution archivée (ragas.csv) : question, contextes
+    récupérés, réponse, référence. Sert à REJUGER des réponses sans les régénérer."""
+    samples = [
+        SingleTurnSample(
+            user_input=row["user_input"],
+            response=row["response"],
+            retrieved_contexts=ast.literal_eval(row["retrieved_contexts"]),
+            reference=row["reference"],
+        )
+        for _, row in df.iterrows()
+    ]
+    return EvaluationDataset(samples=samples)
+
+
+def usage_by_model(usage: dict) -> dict:
+    """Tokens consommés par modèle (callback LangChain `get_usage_metadata_callback`), en int."""
+    return {
+        model: {k: int(meta.get(k, 0)) for k in ("input_tokens", "output_tokens", "total_tokens")}
+        for model, meta in usage.items()
+    }
