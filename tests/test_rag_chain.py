@@ -170,3 +170,97 @@ def test_retrieve_treats_case_variants_of_a_city_as_the_same_city(fake_embedding
     results = retrieve(vectorstore, "Quels concerts à Strasbourg ?", k=5)
 
     assert {doc.metadata["location_city"] for doc in results} == {"Strasbourg", "STRASBOURG"}
+
+
+# --- v2, phase 1 : filtre par période et date dans le prompt -----------------------------------
+
+from datetime import date  # noqa: E402
+
+from app.rag.chain import NO_EVENT_CONTEXT  # noqa: E402
+from app.rag.dates import Period  # noqa: E402
+
+FRIDAY = date(2026, 12, 4)
+WEEKEND = Period(date(2026, 12, 5), date(2026, 12, 6), "ce week-end")
+
+
+@pytest.fixture
+def dated_vectorstore(fake_embeddings):
+    rows = [
+        ("1", "Metz", "2026-12-05T19:00:00+00:00", "2026-12-05T22:00:00+00:00"),  # samedi
+        ("2", "Metz", "2026-12-09T19:00:00+00:00", "2026-12-09T22:00:00+00:00"),  # mercredi suivant
+        ("3", "Metz", "2026-09-01T08:00:00+00:00", "2027-05-30T17:00:00+00:00"),  # exposition en cours
+        ("4", "Nancy", "2026-12-06T15:00:00+00:00", "2026-12-06T17:00:00+00:00"),  # dimanche, autre ville
+    ]
+    df = pd.DataFrame(
+        [
+            {
+                "uid": uid,
+                "content": f"Événement {uid}",
+                "title_fr": f"Événement {uid}",
+                "location_city": city,
+                "firstdate_begin": begin,
+                "lastdate_end": end,
+            }
+            for uid, city, begin, end in rows
+        ]
+    )
+    return build_index(to_documents(df), fake_embeddings)
+
+
+class RecordingLLM:
+    """Faux modèle qui garde les messages reçus (pour vérifier le prompt envoyé)."""
+
+    def __init__(self, answer: str = "Réponse."):
+        self.answer = answer
+        self.messages = None
+
+    def invoke(self, messages):
+        self.messages = messages
+        return type("Response", (), {"content": self.answer})()
+
+
+def test_retrieve_keeps_only_events_of_the_city_during_the_period(dated_vectorstore):
+    results = retrieve(dated_vectorstore, "Que faire à Metz ce week-end ?", k=10, period=WEEKEND)
+    assert {doc.metadata["uid"] for doc in results} == {"1", "3"}
+
+
+def test_retrieve_with_a_period_and_no_city_searches_the_whole_region(dated_vectorstore):
+    results = retrieve(dated_vectorstore, "Que faire ce week-end ?", k=10, period=WEEKEND)
+    assert {doc.metadata["uid"] for doc in results} == {"1", "3", "4"}
+
+
+def test_retrieve_returns_nothing_when_no_event_falls_in_the_period(dated_vectorstore):
+    # v1 retombait sur une recherche sans filtre et proposait des événements hors période.
+    christmas = Period(date(2026, 12, 25), date(2026, 12, 25), "le 25 décembre")
+    assert retrieve(dated_vectorstore, "Que faire à Nancy le 25 décembre ?", k=10, period=christmas) == []
+
+
+def test_answer_question_filters_on_the_period_of_the_question(dated_vectorstore):
+    llm = RecordingLLM()
+    result = answer_question(dated_vectorstore, llm, "Que faire à Metz ce week-end ?", today=FRIDAY)
+    assert result.period is not None
+    assert (result.period.start, result.period.end) == (date(2026, 12, 5), date(2026, 12, 6))
+    assert {doc.metadata["uid"] for doc in result.sources} == {"1", "3"}
+
+
+def test_answer_question_gives_today_and_period_to_the_model_when_asked(dated_vectorstore):
+    llm = RecordingLLM()
+    answer_question(dated_vectorstore, llm, "Que faire à Metz ce week-end ?", today=FRIDAY, date_in_prompt=True)
+    human = llm.messages[1].content
+    assert "Date du jour : vendredi 4 décembre 2026." in human
+    assert "Période demandée : du samedi 5 décembre 2026 au dimanche 6 décembre 2026." in human
+
+
+def test_answer_question_without_date_in_prompt_keeps_the_v1_prompt(dated_vectorstore):
+    llm = RecordingLLM()
+    answer_question(dated_vectorstore, llm, "Que faire à Metz ce week-end ?", today=FRIDAY, date_in_prompt=False)
+    assert "Date du jour" not in llm.messages[1].content
+
+
+def test_answer_question_says_so_when_no_event_matches(dated_vectorstore):
+    llm = RecordingLLM("Aucun événement.")
+    result = answer_question(
+        dated_vectorstore, llm, "Que faire à Nancy le 25 décembre ?", today=FRIDAY, date_in_prompt=False
+    )
+    assert result.sources == []
+    assert NO_EVENT_CONTEXT in llm.messages[1].content

@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 from langchain_core.documents import Document
 from langchain_core.language_models import BaseChatModel
@@ -12,11 +14,17 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.vectorstores import VectorStore
 from langchain_mistralai import ChatMistralAI
 
+from app.rag.dates import Period, extract_period, format_day
+
 
 # Paramètres par défaut du modèle et de la recherche
 DEFAULT_MODEL = "mistral-small-latest"
 DEFAULT_TEMPERATURE = 0.2
 DEFAULT_K = 10
+# v2, phase 1 : donner la date du jour et la période au modèle ? (tranché par l'A/B sur le jeu dev)
+DEFAULT_DATE_IN_PROMPT = True
+# Contexte quand aucun événement ne correspond à la ville et à la période demandées.
+NO_EVENT_CONTEXT = "Aucun événement de la base ne correspond à cette recherche."
 
 
 # Instructions données à Mistral pour cadrer la réponse
@@ -47,6 +55,7 @@ PROMPT = ChatPromptTemplate.from_messages(
 class RagAnswer:
     answer: str
     sources: list[Document]
+    period: Period | None = None  # période reconnue dans la question (v2), pour la traçabilité
 
 
 def get_llm(
@@ -138,26 +147,51 @@ def detect_city(question: str, cities: list[str]) -> str | None:
     return None
 
 
-def retrieve(vectorstore: VectorStore, question: str, k: int = DEFAULT_K) -> list[Document]:
-    """Rechercher les k événements les plus proches, restreints à la ville citée s'il y en a une."""
+def retrieve(
+    vectorstore: VectorStore,
+    question: str,
+    k: int = DEFAULT_K,
+    period: Period | None = None,
+) -> list[Document]:
+    """Rechercher les k événements les plus proches, restreints à la ville citée et à la période
+    visée s'il y en a.
+
+    Sans période (comportement v1) : si la ville citée n'a aucun résultat, on retombe sur une
+    recherche simple. Avec une période (v2, phase 1) : si aucun événement ne tombe dans la période
+    (et la ville), on ne renvoie RIEN, pour que le modèle réponde « aucun » au lieu de proposer des
+    événements hors période (« Sauvage, vendredi 9 octobre » pour « ce week-end », mesuré en v1).
+    """
 
     city = detect_city(question, get_known_cities(vectorstore))
-    if city:
-        city_key = _normalize(city)
-        # Le filtre compare les graphies normalisées : « Strasbourg » et « STRASBOURG »
-        # désignent la même ville. fetch_k = taille de l'index, car FAISS applique le filtre
-        # APRÈS avoir récupéré les fetch_k plus proches voisins.
+    city_key = _normalize(city) if city else None
+
+    def keep(meta: dict) -> bool:
+        # Ville : graphies normalisées (« Strasbourg » et « STRASBOURG » désignent la même ville).
+        if city_key is not None and _normalize(meta.get("location_city") or "") != city_key:
+            return False
+        # Période : l'événement a au moins une journée dans la période demandée.
+        if period is not None and not period.overlaps(
+            meta.get("firstdate_begin"), meta.get("lastdate_end")
+        ):
+            return False
+        return True
+
+    if city_key is not None or period is not None:
+        # fetch_k = taille de l'index, car FAISS applique le filtre APRÈS avoir récupéré les
+        # fetch_k plus proches voisins.
         filtered = vectorstore.similarity_search(
-            question,
-            k=k,
-            filter=lambda meta: _normalize(meta.get("location_city") or "") == city_key,
-            fetch_k=max(vectorstore.index.ntotal, k),
+            question, k=k, filter=keep, fetch_k=max(vectorstore.index.ntotal, k)
         )
-        if filtered:
+        if filtered or period is not None:
             return filtered
 
-    # Pas de ville dans la question (ou aucun événement dans cette ville) : recherche simple.
+    # Pas de ville ni de période (ou aucun événement dans cette ville) : recherche simple.
     return vectorstore.similarity_search(question, k=k)
+
+
+def today_in_paris() -> date:
+    """Date du jour pour les utilisateurs (heure de Paris) : à 00h30 à Paris, l'UTC est encore la veille."""
+    return datetime.now(ZoneInfo("Europe/Paris")).date()
 
 
 def answer_question(
@@ -165,14 +199,30 @@ def answer_question(
     llm: BaseChatModel,
     question: str,
     k: int = DEFAULT_K,
+    today: date | None = None,
+    date_in_prompt: bool = DEFAULT_DATE_IN_PROMPT,
 ) -> RagAnswer:
-    """Rechercher les événements proches de la question et générer la réponse."""
+    """Rechercher les événements proches de la question et générer la réponse.
 
-    # Recherche des k événements les plus proches dans FAISS (filtrés sur la ville citée)
-    sources = retrieve(vectorstore, question, k=k)
+    `today` : date de référence pour « demain », « ce week-end »… (date du snapshot en évaluation,
+    date du jour à Paris sinon). `date_in_prompt` : donner aussi au modèle la date du jour et la
+    période retenue (variante mesurée en A/B, phase 1).
+    """
+
+    today = today or today_in_paris()
+    period = extract_period(question, today)
+
+    # Recherche des k événements les plus proches dans FAISS (filtrés sur la ville et la période)
+    sources = retrieve(vectorstore, question, k=k, period=period)
 
     # Transformation des documents en contexte textuel pour le LLM
-    context = format_docs(sources)
+    context = format_docs(sources) if sources else NO_EVENT_CONTEXT
+
+    if date_in_prompt:
+        dates = f"Date du jour : {format_day(today)}."
+        if period is not None:
+            dates += f"\nPériode demandée : {period.describe()}."
+        context = f"{dates}\n\n{context}"
 
     # Construction du prompt avec le contexte et la question
     messages = PROMPT.format_messages(
@@ -186,4 +236,5 @@ def answer_question(
     return RagAnswer(
         answer=response.content,
         sources=sources,
+        period=period,
     )
