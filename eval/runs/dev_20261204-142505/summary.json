@@ -1,0 +1,37 @@
+{
+  "jeu": "dev",
+  "dataset": "qa_dataset.json",
+  "snapshot": "openagenda_grand-est_2026-09-24.parquet",
+  "git": "c8e63a4",
+  "model": "mistral-small-latest",
+  "reference_date": "2026-09-24",
+  "date_in_prompt": true,
+  "date": "2026-12-04T14:25:05",
+  "ragas": {
+    "faithfulness": 0.798,
+    "answer_relevancy": 0.777,
+    "llm_context_precision_with_reference": 0.545,
+    "context_recall": 0.573
+  },
+  "ragas_n_scored": {
+    "faithfulness": 22,
+    "answer_relevancy": 22,
+    "llm_context_precision_with_reference": 21,
+    "context_recall": 22
+  },
+  "judge_free": {
+    "judge_free_version": 2,
+    "n_questions": 22,
+    "n_answerable": 18,
+    "n_unanswerable": 4,
+    "expected_events": 39,
+    "expected_in_context": 29,
+    "expected_cited": 20,
+    "context_recall_exact": 0.744,
+    "answer_recall_exact": 0.513,
+    "questions_with_expected_cited": 14,
+    "wrong_refusals": 0,
+    "correct_refusals": 3,
+    "contact_leaks": 0
+  }
+}

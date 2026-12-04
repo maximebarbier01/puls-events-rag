@@ -78,6 +78,37 @@ Archives : `eval/runs/test_20261204-104819`, `-105400`, `-105939`. Lecture des v
   `git status`), la mention vient du dossier `eval/runs/` créé par l'exécution elle-même. Bug corrigé
   ensuite (commit lu au démarrage, fichiers non suivis ignorés) ; archives non retouchées.
 
+### 4.1 Mise au point sur le jeu dev (ne compte pas comme mesure de performance)
+
+Jeu dev étendu : 22 questions (18 avec réponse, 39 événements attendus, 4 refus attendus), snapshot du
+24/09/2026 pris comme « aujourd'hui ». Min–max sur 3 exécutions ; « relatives » = 6 questions à date
+relative ayant au moins un événement attendu. Phase 1, A/B sur la date dans le prompt, commit `c8e63a4`,
+exécutions alternées F / F+P pour subir les mêmes conditions d'API.
+
+| Variante | Attendus en contexte | Attendus cités | Questions avec ≥ 1 cité | Relatives réussies | Refus à tort | Refus corrects | Faithfulness | Answer relevancy |
+|---|---|---|---|---|---|---|---|---|
+| v1 (référence, `b6329e4`) | 18/39 | 6–8 | 6–8/18 | 1–3/6 | 4–5 | 3/4 | 0.53–0.61 | 0.60–0.65 |
+| F : filtre ville + période | 29/39 | 12–16 | 10–12/18 | 4–6/6 | 2–4 | 4/4 | 0.69–0.74 | 0.57–0.64 |
+| **F+P : filtre + date du jour et période dans le prompt** | 29/39 | **20–21** | **14/18** | **6/6** | **0** | 3–4/4 | 0.72–0.80 | 0.73–0.78 |
+
+Archives : F `dev_20261204-142118`, `-142847`, `-143626` ; F+P `dev_20261204-142505`, `-143241`, `-144015`.
+Ragas : 19 à 22 questions notées sur 22 selon la métrique. Lecture des verdicts :
+
+- **Le filtre seul ne suffit pas** : avec le bon contexte, le modèle refuse encore quand il ne connaît
+  pas la date. Ex. (F, Bar-le-Duc demain) : « Aucun événement ne correspond à "demain" […] les deux
+  événements se déroulent du 21 septembre 2026 au 5 mars 2027 », alors qu'ils couvrent ce jour-là.
+  Avec la période écrite dans le prompt, ces refus à tort disparaissent (0 sur les 3 exécutions).
+- **Refus corrects 3/4 en F+P : artefact de l'instrument, pas une régression.** Sur « spectacles à Metz
+  ce week-end » (référence : aucun), F+P répond « Aucun spectacle à Metz […] ce week-end. En revanche,
+  voici une exposition : *Dimanche sans fin* (jusqu'au 1er février 2027) ». La réponse est honnête,
+  mais le contrôle sans juge ne compte un refus que s'il n'y a aucune citation. Je ne modifie pas
+  l'instrument pour autant (D8 : il reste le même que pour la baseline) ; le cas est à relire de la même
+  façon sur le jeu de test.
+- **Problèmes non traités par la phase 1** : Bar-le-Duc et Reims, expositions en octobre (0 cité sur
+  les 6 exécutions), Colmar contes, PMR à Strasbourg (1 sur 5) → retrieval ou classement (phases 2–3).
+- Faithfulness sur le jeu dev (0.72–0.80) reste sous 0.85, mais le seuil D9 s'applique au jeu de test ;
+  la v1 était à 0.53–0.61 sur ce même jeu.
+
 ## 5. Registre des décisions
 
 | # | Date | Décision | Options envisagées | Raison | Effet sur délais / coûts |
@@ -92,6 +123,7 @@ Archives : `eval/runs/test_20261204-104819`, `-105400`, `-105939`. Lecture des v
 | D8 | 04/12/2026 | **Instrument de mesure corrigé après relecture des verdicts** (contrôle sans juge v2) : une citation est aussi reconnue par un segment significatif du titre (≥ 15 caractères), les segments communs à plusieurs titres du corpus étant ignorés. Validé contre une annotation manuelle de l'exécution 2 : 21/21 citations, aucun écart. Recalcul hors ligne des 3 exécutions (`scripts/05-recheck_runs.py`), sans nouvel appel API ni modification des réponses. Ragas publié avec son nombre de questions notées ; concurrence Ragas réduite à 2 | Garder la détection v1 (sous-estimait : 13–14 citations au lieu de 21 sur l'exécution 2) | Réparer l'instrument, pas le système : les réponses de la v1 sont inchangées | 0 € (aucun appel) |
 | D9 | 04/12/2026 | **Seuils de succès fixés avant toute modification du système** (`docs/v2/besoins.md`, section 8) : B1 ≥ 10/13 questions datées et ≥ 5/7 relatives, B2 ≤ 1 refus à tort, B3 4/4 hors périmètre et 0 fuite, B4 ≥ 6/8 en contexte, garde-fous (30/51 en contexte, 21/51 cités, faithfulness ≥ 0.85), B5 démo en ligne, B7 ≤ 0,50 € par évaluation. Seuil atteint si la plus mauvaise des 3 exécutions l'atteint. Règle d'adoption : gain sur l'indicateur visé, aucun garde-fou en recul, une seule mesure sur le jeu de test après mise au point sur le jeu dev | Moyenne des exécutions ; seuils Ragas | Variabilité du LLM ; Ragas ne mesure pas l'exactitude et a des trous (21–24/30 notées en precision) | — |
 | D10 | 04/12/2026 | Le **choix du modèle générateur** est une phase dédiée (1 bis), **après** le filtre temporel, et non une variable de l'A/B de la phase 1. Avant de comparer : juge Ragas figé sur un modèle distinct (aujourd'hui le juge est le générateur lui-même), baseline rejugée à partir des réponses archivées. Candidats : `mistral-small`, `mistral-medium-3.5`, `mistral-large-4`, `deepseek-v4-1-flash` (modèles tiers servis par Mistral, visibles via `/v1/models`). Critères : contrôle sans juge, coût, latence ; conditions d'hébergement des modèles tiers à vérifier (rapport §4.2) | Changer de modèle dans l'A/B de la phase 1 | Un seul changement à la fois ; en v1, `mistral-medium` n'avait pas réduit le sur-refus ; le problème mesuré est d'abord l'absence de date et d'événements pertinents dans le contexte | + 1 phase ; quelques dizaines de centimes d'API |
+| D11 | 04/12/2026 | Phase 1 : variante **F+P retenue** (filtre ville + période, **et** date du jour + période demandée écrites dans le prompt ; `DEFAULT_DATE_IN_PROMPT = True`). Décidé sur le jeu dev uniquement (section 4.1), en lisant la pire des 3 exécutions : 20 attendus cités contre 12, 14/18 questions contre 10, 0 refus à tort contre 4. Prochaine étape : **une seule** mesure sur le jeu de test (3 exécutions) | F seul (filtre sans date dans le prompt) | F+P l'emporte sur tous les indicateurs exacts, sans recul de garde-fou ; le refus « manqué » de Metz est une réponse honnête mal comptée par l'instrument | 6 exécutions dev ; coût à relever sur la console |
 
 ## 6. Risques suivis
 
