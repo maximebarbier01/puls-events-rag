@@ -4,7 +4,15 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
-from app.rag.evaluation import build_snapshot_vectorstore, load_qa_dataset
+from pathlib import Path
+
+from app.rag.evaluation import (
+    EVAL_SETS,
+    SNAPSHOT_DATE as DEV_SNAPSHOT_DATE,
+    SNAPSHOT_FILENAME,
+    build_snapshot_vectorstore,
+    load_qa_dataset,
+)
 
 SNAPSHOT_DATE = datetime(2026, 9, 24, tzinfo=timezone.utc)
 
@@ -59,3 +67,29 @@ def test_load_qa_dataset_reads_question_and_reference(tmp_path):
     path.write_text(json.dumps([{"question": "Q ?", "reference_answer": "R"}]), encoding="utf-8")
 
     assert load_qa_dataset(path) == [{"question": "Q ?", "reference_answer": "R"}]
+
+
+EVAL_DIR = Path(__file__).resolve().parent.parent / "eval"
+
+
+def test_dev_eval_set_keeps_v1_behaviour():
+    # --jeu dev (défaut) doit rejouer exactement l'évaluation de la v1.
+    dev = EVAL_SETS["dev"]
+    assert dev.dataset_filename == "qa_dataset.json"
+    assert dev.snapshot_filename == SNAPSHOT_FILENAME
+    assert dev.snapshot_date == DEV_SNAPSHOT_DATE == SNAPSHOT_DATE
+    assert dev.results_filename == "results.csv"
+
+
+def test_eval_sets_are_separated():
+    # Jeu de mise au point et jeu de test : ni snapshot, ni questions, ni résultats en commun.
+    dev, test = EVAL_SETS["dev"], EVAL_SETS["test"]
+    assert dev.snapshot_filename != test.snapshot_filename
+    assert dev.dataset_filename != test.dataset_filename
+    assert dev.results_filename != test.results_filename
+    assert test.snapshot_date > dev.snapshot_date
+
+
+def test_eval_set_snapshots_exist():
+    for eval_set in EVAL_SETS.values():
+        assert (EVAL_DIR / "snapshot" / eval_set.snapshot_filename).is_file()

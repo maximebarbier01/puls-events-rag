@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import tempfile
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -38,6 +39,41 @@ from app.vectorstore.build import build_index, chunk_documents, to_documents
 # précis. Sans snapshot, les scores dériveraient de jour en jour sans que le système change.
 SNAPSHOT_FILENAME = "openagenda_grand-est_2026-09-24.parquet"
 SNAPSHOT_DATE = datetime(2026, 9, 24, tzinfo=timezone.utc)
+
+
+@dataclass(frozen=True)
+class EvalSet:
+    """Un jeu d'évaluation = un jeu de questions + LE snapshot figé sur lequel ses
+    références ont été calculées. Les deux vont ensemble : les mélanger fausserait la mesure."""
+
+    name: str
+    dataset_filename: str
+    snapshot_filename: str
+    snapshot_date: datetime
+    results_filename: str
+
+
+# v2 : deux jeux séparés (décisions D3 et D6 du journal de projet).
+# - "dev" : les 14 questions de la v1, qui ont servi à régler k, le filtre ville et le prompt.
+#   Jeu de MISE AU POINT : on a le droit de régler dessus.
+# - "test" : jeu figé sur un snapshot distinct (04/12/2026), jamais utilisé pour régler.
+#   Snapshot distinct (seuls des événements de longue durée sont communs aux deux).
+EVAL_SETS: dict[str, EvalSet] = {
+    "dev": EvalSet(
+        name="dev",
+        dataset_filename="qa_dataset.json",
+        snapshot_filename=SNAPSHOT_FILENAME,
+        snapshot_date=SNAPSHOT_DATE,
+        results_filename="results.csv",
+    ),
+    "test": EvalSet(
+        name="test",
+        dataset_filename="test_v2.json",
+        snapshot_filename="openagenda_grand-est_2026-12-04.parquet",
+        snapshot_date=datetime(2026, 12, 4, tzinfo=timezone.utc),
+        results_filename="results_test.csv",
+    ),
+}
 
 
 def load_qa_dataset(path: Path) -> list[dict]:
