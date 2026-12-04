@@ -29,7 +29,7 @@ import pandas as pd
 
 from dotenv import load_dotenv
 
-from app.rag.chain import get_llm
+from app.rag.chain import DEFAULT_DATE_IN_PROMPT, get_llm
 from app.rag.evaluation import (
     EVAL_SETS,
     build_snapshot_vectorstore,
@@ -69,6 +69,12 @@ def parse_args() -> argparse.Namespace:
         default="dev",
         help="jeu d'évaluation : dev (mise au point, défaut) ou test (figé, mesure seulement)",
     )
+    parser.add_argument(
+        "--date-prompt",
+        choices=["oui", "non"],
+        default="oui" if DEFAULT_DATE_IN_PROMPT else "non",
+        help="donner la date du jour et la période au modèle (A/B de la phase 1)",
+    )
     return parser.parse_args()
 
 
@@ -91,7 +97,14 @@ def main() -> None:
     llm = get_llm()
 
     print("Génération des réponses (appels réels à Mistral)...")
-    answers = collect_answers(qa_pairs, vectorstore, llm)
+    date_in_prompt = args.date_prompt == "oui"
+    answers = collect_answers(
+        qa_pairs,
+        vectorstore,
+        llm,
+        today=eval_set.snapshot_date.date(),
+        date_in_prompt=date_in_prompt,
+    )
 
     print("Évaluation Ragas (juge Mistral)...")
     results_df = run_evaluation(qa_pairs, vectorstore, llm, embeddings, answers=answers)
@@ -130,6 +143,7 @@ def main() -> None:
             record = {
                 "question": item["question"],
                 "category": item.get("category"),
+                "period": result.period.describe() if result.period else None,
                 "answer": result.answer,
                 "retrieved": sources_of(result),
             }
@@ -142,6 +156,8 @@ def main() -> None:
         "snapshot": eval_set.snapshot_filename,
         "git": revision,
         "model": getattr(llm, "model", None),
+        "reference_date": eval_set.snapshot_date.date().isoformat(),
+        "date_in_prompt": date_in_prompt,
         "date": datetime.now().isoformat(timespec="seconds"),
         "ragas": ragas_means,
         # Nombre de questions effectivement notées par métrique (le juge peut échouer : format, 429).

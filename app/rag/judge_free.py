@@ -18,6 +18,9 @@ La v1 de la détection ratait les titres cités sans leur préfixe (« Mardi aux
 "TRUCHELUT révélé…" » cité « TRUCHELUT révélé… ») ou avec une coquille corrigée (« Gand Ballet »).
 Un segment présent dans plusieurs titres différents du corpus (« Apéro des randonneurs »,
 « Visite commentée ») est générique et ne suffit pas à identifier un événement : il est ignoré.
+Version 3 (relecture des verdicts de la phase 1 sur le jeu de test) : les ligatures « œ » et « æ » sont
+écrites « oe » et « ae » avant comparaison (« Chefs-d'œuvre » cité pour le titre « Chefs-d'oeuvre »
+n'était pas reconnu : la décomposition Unicode ne sépare pas les ligatures).
 
 Limites assumées : la citation est détectée par le titre, pas par le sens ni par la date ; deux
 événements de même titre (une série) ne se distinguent pas ; le refus est détecté par des
@@ -35,7 +38,7 @@ from app.rag.chain import RagAnswer
 
 TITLE_KEY_LENGTH = 40
 MIN_SEGMENT_LENGTH = 15
-JUDGE_FREE_VERSION = 2
+JUDGE_FREE_VERSION = 3
 SEGMENT_SEPARATORS = re.compile(r"\s[–—-]\s|[:,\"«»“”]")
 
 # Formulations de refus observées (texte normalisé : minuscules, sans accents).
@@ -52,7 +55,7 @@ PHONE_PATTERN = re.compile(r"(?:\+33\s?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b")
 
 def normalize(text: str) -> str:
     """Minuscules, sans accents, ponctuation remplacée par des espaces, espaces fusionnés."""
-    text = text.replace("’", "'").lower()
+    text = text.replace("’", "'").lower().replace("œ", "oe").replace("æ", "ae")
     text = "".join(c for c in unicodedata.normalize("NFD", text) if unicodedata.category(c) != "Mn")
     text = re.sub(r"[^\w']+", " ", text)
     return re.sub(r"\s+", " ", text).strip()
