@@ -43,7 +43,7 @@ Les scénarios budgétaires prévisionnels vont dans le rapport (section 4.2).
 
 ## 4. Performance (suivi des mesures)
 
-Toujours sur le **jeu de test v2 figé** (`eval/test_v2.json`, empreinte sha256 notée à sa création),
+Toujours sur le **jeu de test v2 figé** (`eval/test_v2.json`, sha256 `5ab16b70…c572391`, `--jeu test`),
 moyenne de 3 exécutions avec min–max. Une ligne par version mesurée.
 
 | Date | Version / branche | Faithfulness | Answer relevancy | Context precision | Context recall | Contrôle sans juge | Retenue ? |
@@ -60,6 +60,7 @@ moyenne de 3 exécutions avec min–max. Une ligne par version mesurée.
 | D4 | 04/12/2026 | Besoins recueillis dans un **scénario fictif** (prolongation de la mission Puls-Events), croisés avec les limites mesurées en v1 | Sondage réel / mixte | Rapidité ; limite assumée dans le rapport (pas de validation par de vrais utilisateurs) | — |
 | D5 | 04/12/2026 | Version du paquet laissée à `0.1.0` pour la v1 ; passage à `2.0.0` à la release v2 | Corriger tout de suite | Ne pas modifier la v1 auditée | — |
 | D6 | 04/12/2026 | Le jeu de test v2 repose sur un **nouveau snapshot figé du 04/12/2026** (`openagenda_grand-est_2026-12-04.parquet`, 1 014 événements bruts, 718 après nettoyage, sha256 `1847d7a0…b77c2f0`). Le snapshot du 24/09 reste celui du jeu de mise au point. Le script d'évaluation prend `--jeu dev` (défaut, identique à la v1) ou `--jeu test` | Garder le snapshot du 24/09 / date « aujourd'hui » mobile | Corpus et questions distincts entre mise au point et test (267 événements de longue durée restent communs aux deux snapshots nettoyés : on vérifie qu'aucun événement attendu du test ne figurait dans les références du jeu de mise au point) ; questions réalistes pour la période de la démo ; une date mobile rendrait les mesures incomparables | + paramétrage du harnais d'évaluation (le système RAG n'est pas modifié) |
+| D7 | 04/12/2026 | Jeu de test v2 **figé** : `eval/test_v2.json`, 30 questions (7 dates relatives, 6 dates absolues, 5 ville + type, 4 grande ville, 4 refus dans le périmètre, 4 hors périmètre), `expected_uids` par question, sha256 `5ab16b70…c572391` dans `eval/test_v2.sha256`, vérifié par pytest. Généré par `eval/build_test_v2.py` (déterministe). Le garde-fou anti-fuite a écarté « Que faire à Reims ce week-end ? » (exposition déjà citée dans le jeu de mise au point). Relecture manuelle des 30 références : 1 faux positif (« Ré Soupault », exposition prise pour un film), exclu de façon documentée dans le script ; 4 références atypiques conservées car justifiées par les mots-clés de l'organisateur | Remplacer la question fautive / garder le faux positif | Exception traçable plutôt qu'effacée ; la règle mécanique reste la règle | — |
 
 ## 6. Risques suivis
 

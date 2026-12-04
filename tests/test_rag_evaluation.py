@@ -93,3 +93,28 @@ def test_eval_sets_are_separated():
 def test_eval_set_snapshots_exist():
     for eval_set in EVAL_SETS.values():
         assert (EVAL_DIR / "snapshot" / eval_set.snapshot_filename).is_file()
+
+
+def test_test_set_is_frozen():
+    # Le jeu de test v2 est figé (décision D3) : toute modification de eval/test_v2.json,
+    # même involontaire, doit faire échouer la CI. Ne jamais mettre à jour l'empreinte pour
+    # « corriger » un score ; une correction de référence se documente dans le journal.
+    import hashlib
+
+    test = EVAL_SETS["test"]
+    dataset_path = EVAL_DIR / test.dataset_filename
+    expected = (EVAL_DIR / "test_v2.sha256").read_text(encoding="utf-8").strip()
+    assert hashlib.sha256(dataset_path.read_bytes()).hexdigest() == expected
+
+
+def test_test_set_is_well_formed():
+    test = EVAL_SETS["test"]
+    dataset = load_qa_dataset(EVAL_DIR / test.dataset_filename)
+    assert len(dataset) == 30
+    for item in dataset:
+        assert item["n_expected_events"] == len(item["expected_uids"])
+        assert item["reference_date"] == test.snapshot_date.date().isoformat()
+        if item["category"] in {"refus_perimetre", "hors_perimetre"}:
+            assert item["n_expected_events"] == 0
+        else:
+            assert 1 <= item["n_expected_events"] <= 5
