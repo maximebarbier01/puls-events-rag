@@ -37,7 +37,7 @@ from app.rag.evaluation import (
     load_qa_dataset,
     run_evaluation,
 )
-from app.rag.judge_free import check_answer, summarize_checks
+from app.rag.judge_free import check_rag_answer, generic_segments, sources_of, summarize_checks
 from app.vectorstore.build import get_embeddings
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -51,8 +51,10 @@ def git_revision() -> str:
         sha = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
         ).stdout.strip()
+        # Fichiers suivis seulement : l'archive eval/runs/ créée par l'exécution elle-même
+        # ne doit pas faire passer l'arbre pour modifié.
         dirty = subprocess.run(
-            ["git", "status", "--porcelain"], capture_output=True, text=True
+            ["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True
         ).stdout
         return sha + ("-modifie" if dirty.strip() else "")
     except (OSError, subprocess.CalledProcessError):
@@ -77,6 +79,7 @@ def main() -> None:
     snapshot_path = EVAL_DIR / "snapshot" / eval_set.snapshot_filename
     results_path = EVAL_DIR / eval_set.results_filename
 
+    revision = git_revision()  # lue AVANT l'exécution
     load_dotenv(PROJECT_ROOT / ".env")
 
     qa_pairs = load_qa_dataset(dataset_path)
@@ -107,7 +110,11 @@ def main() -> None:
     has_expected = all("expected_uids" in item for item in qa_pairs)
     checks = []
     if has_expected:
-        checks = [check_answer(item, res) for item, res in zip(qa_pairs, answers, strict=True)]
+        documents = getattr(getattr(vectorstore, "docstore", None), "_dict", {}).values()
+        generic = generic_segments([doc.metadata.get("title_fr") or "" for doc in documents])
+        checks = [
+            check_rag_answer(item, res, generic) for item, res in zip(qa_pairs, answers, strict=True)
+        ]
     summary_checks = summarize_checks(pd.DataFrame(checks)) if checks else None
     if summary_checks:
         print("\nContrôle sans juge :")
@@ -124,14 +131,7 @@ def main() -> None:
                 "question": item["question"],
                 "category": item.get("category"),
                 "answer": result.answer,
-                "retrieved": [
-                    {
-                        "uid": str(doc.metadata.get("uid")),
-                        "title": doc.metadata.get("title_fr"),
-                        "city": doc.metadata.get("location_city"),
-                    }
-                    for doc in result.sources
-                ],
+                "retrieved": sources_of(result),
             }
             if checks:
                 record["checks"] = checks[i]
@@ -140,10 +140,12 @@ def main() -> None:
         "jeu": eval_set.name,
         "dataset": eval_set.dataset_filename,
         "snapshot": eval_set.snapshot_filename,
-        "git": git_revision(),
+        "git": revision,
         "model": getattr(llm, "model", None),
         "date": datetime.now().isoformat(timespec="seconds"),
         "ragas": ragas_means,
+        # Nombre de questions effectivement notées par métrique (le juge peut échouer : format, 429).
+        "ragas_n_scored": {col: int(results_df[col].notna().sum()) for col in numeric_columns},
         "judge_free": summary_checks,
     }
     summary_text = json.dumps(summary, ensure_ascii=False, indent=2) + "\n"

@@ -19,7 +19,7 @@ import pandas as pd
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models import BaseChatModel
 from langchain_core.vectorstores import VectorStore
-from ragas import EvaluationDataset, SingleTurnSample, evaluate
+from ragas import EvaluationDataset, RunConfig, SingleTurnSample, evaluate
 from ragas.embeddings import LangchainEmbeddingsWrapper
 from ragas.llms import LangchainLLMWrapper
 from ragas.metrics import (
@@ -39,6 +39,9 @@ from app.vectorstore.build import build_index, chunk_documents, to_documents
 # précis. Sans snapshot, les scores dériveraient de jour en jour sans que le système change.
 SNAPSHOT_FILENAME = "openagenda_grand-est_2026-09-24.parquet"
 SNAPSHOT_DATE = datetime(2026, 9, 24, tzinfo=timezone.utc)
+
+
+RAGAS_MAX_WORKERS = 2
 
 
 @dataclass(frozen=True)
@@ -157,6 +160,8 @@ def run_evaluation(
         metrics=get_ragas_metrics(),
         llm=ragas_llm,
         embeddings=ragas_embeddings,
+        # Concurrence réduite : le tier Mistral renvoie des 429 au-delà (mesures du 04/12/2026).
+        run_config=RunConfig(max_workers=RAGAS_MAX_WORKERS),
     )
 
     return result.to_pandas()

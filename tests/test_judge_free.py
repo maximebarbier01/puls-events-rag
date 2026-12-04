@@ -4,7 +4,13 @@ import pandas as pd
 from langchain_core.documents import Document
 
 from app.rag.chain import RagAnswer
-from app.rag.judge_free import check_answer, is_refusal, is_title_cited, summarize_checks
+from app.rag.judge_free import (
+    check_rag_answer as check_answer,
+    generic_segments,
+    is_refusal,
+    is_title_cited,
+    summarize_checks,
+)
 
 
 def _doc(uid: str, title: str) -> Document:
@@ -86,3 +92,25 @@ def test_summary():
     assert summary["wrong_refusals"] == 1
     assert summary["correct_refusals"] == 1
     assert summary["questions_with_expected_cited"] == 1
+
+
+def test_title_cited_by_a_significant_segment():
+    title = 'Mardi aux Archives : conférence "TRUCHELUT révélé : portrait d\'un pionnier"'
+    assert is_title_cited(title, "1. **TRUCHELUT révélé**, mardi 16 mars")
+    assert is_title_cited("La Belle au bois dormant, le Gand Ballet de Kiev", "La Belle au bois dormant, le Grand Ballet")
+
+
+def test_generic_segments_do_not_identify_an_event():
+    titles = [
+        "Apéro des randonneurs — Épinal",
+        "Apéro des randonneurs — Nancy",
+        'Visite commentée, "NEO-ANALOG"',
+        'Visite commentée, "Autre exposition"',
+    ]
+    generic = generic_segments(titles)
+    assert "apero des randonneurs" in generic
+    assert "visite commentee" in generic
+    assert not is_title_cited("Apéro des randonneurs — Épinal", "Apéro des randonneurs — Nancy", generic)
+    assert not is_title_cited('Visite commentée, "NEO-ANALOG"', "Visite commentée du musée", generic)
+    # Le titre complet reste reconnu.
+    assert is_title_cited("Apéro des randonneurs — Épinal", "l'Apéro des randonneurs — Épinal", generic)
