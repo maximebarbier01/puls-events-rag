@@ -76,7 +76,8 @@ SYSTEM_PROMPTS = {
     "refus-net-exhaustif": _PROMPT_HEADER + _RULE_REFUSAL_NET + _RULE_EXHAUSTIVE + _PROMPT_FOOTER,
     "refus-net-2": _PROMPT_HEADER + _RULE_CONTEXT_FILTERED + _RULE_REFUSAL_NET_2 + _PROMPT_FOOTER,
 }
-DEFAULT_PROMPT_VERSION = "v1"
+# Adoptée en phase 2 (D16) après deux A/B sur le jeu dev ; « v1 » reste disponible.
+DEFAULT_PROMPT_VERSION = "refus-net-2"
 SYSTEM_PROMPT = SYSTEM_PROMPTS[DEFAULT_PROMPT_VERSION]
 
 

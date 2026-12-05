@@ -18,7 +18,7 @@ note dans la colonne « Réel » et s'explique dans le registre des décisions.
 | 0. Cadrage | Besoins, nouveau jeu de test figé, baseline v1 remesurée, seuils | `docs/v2/besoins.md`, `eval/test_v2.json`, `eval/runs/` | 04/12 | à fixer | 04/12 | 04/12 | terminé (PR à merger) |
 | 1. Filtre temporel | Extraction de la période + filtre sur les dates | code + tests + mesure | 04/12 | à fixer | 04/12 | 04/12 | terminé, adopté (D13) ; écart B3 renvoyé en phase 2 |
 | 1 bis. Choix du générateur | Juge Ragas figé, baseline rejugée, comparaison de 4 modèles (dont un tiers) sur la chaîne v2 | mesure + coût + latence | après la phase 1 | à fixer | 04/12 | 04/12 | terminé : `mistral-small` conservé (D15) |
-| 2. Sur-refus | Consigne de refus / filtrage du contexte | code + mesure A/B | à fixer | à fixer | | | à faire |
+| 2. Sur-refus | Consigne de refus / filtrage du contexte | code + mesure A/B | à fixer | à fixer | 05/12 | | en cours : consigne `refus-net-2` adoptée sur le jeu dev (D16), mesure sur le test à faire |
 | 3. Classement dans une ville | Reranker ou embedding plus fort | code + mesure + coût | à fixer | à fixer | | | à faire |
 | 4. Démo publique | Déploiement + reconstruction régulière de l'index | URL publique | à fixer | à fixer | | | à faire |
 | 5. Rapport | Template OC, 7 sections | rapport PDF + lien portfolio | à fixer | à fixer | | | à faire |
@@ -188,6 +188,50 @@ Lecture des verdicts :
   devront être comparées à la baseline du jeu de test **rejugée par Large 3** (≈ 1,7 € pour les 6
   archives de test, reporté pour raison de budget).
 
+### 4.3 Phase 2 : consigne de refus (jeu dev, sans Ragas)
+
+Constat de départ : **B2 est déjà atteint par la phase 1** (0 refus à tort sur le jeu dev et sur le
+jeu de test). La phase 2 porte donc sur le comportement « refus + suggestions » (écart D13) et sur les
+réponses incomplètes. Règle visée, décidée le 05/12 : **refus net partout** (option A : si rien ne
+correspond, le dire et ne rien proposer d'autre ; option B « alternatives dans le périmètre » écartée car
+elle impose de redéfinir l'instrument après avoir vu le jeu de test).
+
+Mise au point **sans Ragas** (`--juge aucun`, 30 s et ~1 centime par exécution) : contrôle sans juge
+seulement, Ragas réservé à la mesure sur le test. Générateur `mistral-small-2603`, chaîne de la phase 1.
+Consignes versionnées dans `app/rag/chain.py` (`SYSTEM_PROMPTS`), jamais modifiées une fois mesurées.
+Min–max sur 5 exécutions.
+
+| Consigne | Commit | Attendus cités /39 | Questions avec ≥ 1 cité /18 | Refus à tort | Refus corrects /4 | Longueur moyenne |
+|---|---|---|---|---|---|---|
+| `v1` | `c428999` | 19–21 | 13–14 | 0 | 3–4 | ~270 car. |
+| `refus-net` | `c428999` | 15–19 | 12–15 | 0–2 | 4 | ~200 car. |
+| `refus-net-exhaustif` | `c428999` | 19–20 | 14–15 | 0–1 | 4 | ~205 car. |
+| `v1` | `45c1e8f` | 19–21 | 14 | 0 | 3–4 | ~270 car. |
+| **`refus-net-2`** | `45c1e8f` | 19–20 | 13–14 | 1 (même question ×5) | **4** | ~205 car. |
+
+Archives : `eval/runs/dev_20261205-0854*` à `-0902*` (premier A/B), suivantes au commit `45c1e8f`.
+
+Lecture des verdicts :
+
+- **`refus-net` (1re formulation) trop strict sur les dates** : « type d'événement, lieu et date demandés »
+  a fait écarter les événements de plusieurs jours (« Exposition : Le Pays de Langres en 1900 », en cours
+  ce week-end, n'est plus citée ; « La face cachée de la Lune » retirée pour Strasbourg demain) et a
+  produit des refus à tort. La règle d'exhaustivité n'a pas allongé les réponses.
+- **`refus-net-2`** dit au modèle ce qui est vrai : le contexte est déjà filtré sur la ville et la
+  période ; un événement de plusieurs jours correspond s'il couvre la date. Langres revient à 3/4 ×5,
+  « Spectacles à Metz ce week-end » est refusé net ×5 (v1 : 3 fois sur 5).
+- **Le seul « refus à tort » de `refus-net-2` est un refus correct** : « Quels événements gratuits à
+  Strasbourg le samedi 10 octobre 2026 ? » → « Je n'ai trouvé aucun événement correspondant. » Aucun des
+  10 extraits du contexte ne contient « gratuit » : l'information (« Événement gratuit sur inscription »)
+  est dans la description de l'événement, découpée dans un autre extrait non récupéré. **La v1 affirmait
+  « gratuit » sans preuve dans son contexte.** L'instrument compte un refus à tort parce que l'uid attendu
+  est présent (extrait titre/dates/lieu). Cause en amont : découpage et classement (phase 3).
+- Recul mineur : « Bar-le-Duc demain » 1/2 au lieu de 2/2.
+- Références du jeu dev laissées telles quelles et documentées : **Reims** (deux événements presque
+  homonymes « Cabaret(s)… » dans le corpus : segment générique, limite connue de l'instrument) ;
+  **Bar-le-Duc, expositions en octobre** (la référence n'attend que les visites guidées, pas l'exposition
+  elle-même, que le système cite).
+
 ## 5. Registre des décisions
 
 | # | Date | Décision | Options envisagées | Raison | Effet sur délais / coûts |
@@ -207,6 +251,7 @@ Lecture des verdicts :
 | D13 | 04/12/2026 | **Phase 1 adoptée** (filtre ville + période, date du jour et période dans le prompt) après sa mesure unique sur le jeu de test : 9 seuils D9 mesurables atteints sur 10, dont B1 (13/13 datées, 7/7 relatives) et B2 (0 refus à tort) ; garde-fous tenus (faithfulness 0.85, de justesse). **Écart assumé** : B3 hors périmètre 3/4 sur 1 exécution (météo : refus explicite suivi d'événements réels), renvoyé en phase 2 ; l'instrument n'est pas modifié pour ce cas. B7 à relever | Rejeter la phase 1 au nom de la règle d'adoption (un garde-fou en recul) ; redéfinir le refus pour faire passer B3 | Le recul porte sur 1 question dans 1 exécution sur 3, sans invention ni fuite, alors que B1 et B2 passent de l'échec au seuil ; redéfinir le refus après avoir vu le test serait déplacer le seuil | Phase 2 : traiter le cas « refus + suggestions » (mise au point sur dev) |
 | D14 | 04/12/2026 | Phase 1 bis, **juge Ragas figé = Mistral Large 3** (`mistral-large-2512`, température 0), distinct des 4 générateurs candidats ; **versions datées** au lieu des alias « -latest » (générateur par défaut `mistral-small-2603`, alias de `mistral-small-latest` au 04/12). Pilotes de rejugement sur la même archive dev (`dev_20261204-142505`, 22 questions) : **GLM-5.3** 31 min, 858 159 tokens dont 538 005 de sortie (raisonnement), ~2,4 €, faithfulness notée 18/22 → écarté ; **Large 4** raisonne toujours (raisonnement non désactivable, 160 tokens pour « 17 × 23 ») → écarté comme juge, reste candidat ; **Large 3** 20 min, 377 867 tokens dont 43 024 de sortie, ~0,21 €, 22/22 notées. Les juges divergent sur les mêmes réponses (faithfulness moyenne : small 0.80, GLM 0.90, Large 3 0.73) : les notes Ragas ne sont comparables qu'à juge constant, et le seuil faithfulness ≥ 0.85 (D9, calibré avec le juge small) devra être relu avec la baseline rejugée. **Périmètre minimal** (budget : 2,94 € dépensés sur 10 €) : rejuger seulement baseline v1 dev et phase 1 F+P dev ; 3 nouveaux candidats × 3 exécutions dev ; jeu de test rejugé plus tard si nécessaire | GLM-5.3 (tiers, neutre) ; Large 4 en `reasoning_effort=low` ; tout rejuger en relevant le plafond | Un juge doit être stable, rapide et peu cher : les modèles à raisonnement multiplient les tokens par appel, et Ragas fait des centaines d'appels par exécution | ~2,6 € pour les pilotes ; ~3,5 € prévus pour la phase 1 bis |
 | D15 | 04/12/2026 | **Générateur conservé : `mistral-small-2603`** (phase 1 bis, section 4.2). Aucun candidat ne passe la règle d'adoption D9 : deepseek et large-4 citent un peu plus d'événements (+3 à +4 sur 39, dans la variabilité) mais leurs refus corrects tombent à 1/4 (« refus + suggestions ») ; large-4 est 10 fois plus lent ; medium n'apporte pas de gain. La mesure de la phase 1 sur le jeu de test reste donc valable (pas de nouvelle mesure). deepseek reste une piste à réévaluer après la phase 2 si le comportement « refus + suggestions » est jugé acceptable (et après vérification des conditions d'hébergement d'un modèle tiers en préversion) | `deepseek-v4-1-flash` (meilleur en citations) ; `mistral-medium-3.5` ; `mistral-large-4` | Gain non significatif sur 22 questions, garde-fou B3 en recul, modèle le moins cher et servi directement par Mistral | Pas de dépense supplémentaire sur le jeu de test |
+| D16 | 05/12/2026 | Phase 2 : **consigne `refus-net-2` adoptée** (`DEFAULT_PROMPT_VERSION`) : contexte déclaré filtré sur ville et période, refus net en une phrase sans alternative. Décidée sur le jeu dev (section 4.3) **en s'écartant du critère fixé avant l'essai** (« 0 refus à tort ») : le seul refus compté à tort est, à la relecture, un refus fidèle au contexte (« gratuit » absent des extraits), là où la v1 affirmait une propriété non étayée. Le critère D9 du jeu de test (refus à tort ≤ 1) est inchangé ; la mesure unique sur le test tranchera | Garder `v1` ; `refus-net` ; `refus-net-exhaustif` ; option B « alternatives dans le périmètre » | Refus corrects 4/4 à chaque exécution, citations au niveau de la v1, suppression d'une affirmation non étayée ; mise au point sans Ragas | ~0,25 € pour 25 exécutions dev |
 
 ## 6. Risques suivis
 

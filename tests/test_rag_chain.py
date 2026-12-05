@@ -6,6 +6,7 @@ from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
 from app.rag.chain import (
     SYSTEM_PROMPT,
+    SYSTEM_PROMPTS,
     answer_question,
     detect_city,
     format_docs,
@@ -77,9 +78,12 @@ def test_system_prompt_instructs_the_model_to_refuse_when_context_does_not_match
     que le vrai modèle obéit (ça, seul un appel réel peut le confirmer — voir
     tests/test_rag_integration.py), juste que l'instruction est toujours présente."""
     prompt_lower = SYSTEM_PROMPT.lower()
-    assert "correspond" in prompt_lower
-    assert "dis-le clairement" in prompt_lower
-    assert "invente" in prompt_lower
+    assert "uniquement à partir des événements listés dans le contexte" in prompt_lower
+    assert "aucun événement correspondant" in prompt_lower
+    assert "aucune alternative" in prompt_lower
+    # La consigne v1 (mesurée en v1 et en phase 1) garde sa propre règle anti-invention.
+    assert "dis-le clairement" in SYSTEM_PROMPTS["v1"].lower()
+    assert "invente" in SYSTEM_PROMPTS["v1"].lower()
 
 
 def test_prompt_formats_without_error_and_keeps_context_and_question():
@@ -283,8 +287,8 @@ def test_message_text_keeps_only_user_facing_text():
 def test_prompt_versions():
     from app.rag.chain import DEFAULT_PROMPT_VERSION, SYSTEM_PROMPTS, build_prompt
 
-    # La consigne v1 reste celle mesurée en v1 et en phase 1.
-    assert SYSTEM_PROMPTS["v1"] == SYSTEM_PROMPT
+    assert SYSTEM_PROMPTS[DEFAULT_PROMPT_VERSION] == SYSTEM_PROMPT
+    assert DEFAULT_PROMPT_VERSION == "refus-net-2"  # D16
     assert "aucune alternative" in SYSTEM_PROMPTS["refus-net"]
     assert "sans en omettre" not in SYSTEM_PROMPTS["refus-net"]
     assert "sans en omettre" in SYSTEM_PROMPTS["refus-net-exhaustif"]
