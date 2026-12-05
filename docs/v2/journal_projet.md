@@ -18,7 +18,7 @@ note dans la colonne « Réel » et s'explique dans le registre des décisions.
 | 0. Cadrage | Besoins, nouveau jeu de test figé, baseline v1 remesurée, seuils | `docs/v2/besoins.md`, `eval/test_v2.json`, `eval/runs/` | 04/12 | à fixer | 04/12 | 04/12 | terminé (PR à merger) |
 | 1. Filtre temporel | Extraction de la période + filtre sur les dates | code + tests + mesure | 04/12 | à fixer | 04/12 | 04/12 | terminé, adopté (D13) ; écart B3 renvoyé en phase 2 |
 | 1 bis. Choix du générateur | Juge Ragas figé, baseline rejugée, comparaison de 4 modèles (dont un tiers) sur la chaîne v2 | mesure + coût + latence | après la phase 1 | à fixer | 04/12 | 04/12 | terminé : `mistral-small` conservé (D15) |
-| 2. Sur-refus | Consigne de refus / filtrage du contexte | code + mesure A/B | à fixer | à fixer | 05/12 | | en cours : consigne `refus-net-2` adoptée sur le jeu dev (D16), mesure sur le test à faire |
+| 2. Sur-refus | Consigne de refus / filtrage du contexte | code + mesure A/B | à fixer | à fixer | 05/12 | 05/12 | terminé, adopté (D17) |
 | 3. Classement dans une ville | Reranker ou embedding plus fort | code + mesure + coût | à fixer | à fixer | | | à faire |
 | 4. Démo publique | Déploiement + reconstruction régulière de l'index | URL publique | à fixer | à fixer | | | à faire |
 | 5. Rapport | Template OC, 7 sections | rapport PDF + lien portfolio | à fixer | à fixer | | | à faire |
@@ -58,11 +58,14 @@ Ragas : moyenne (min–max) ; entre crochets, nombre de questions **effectivemen
 |---|---|---|---|---|---|---|
 | 04/12/2026 | v1.0.0 (baseline), harnais `c34eeb0` | 0.90 (0.85–0.95) [28–29] | 0.68 (0.65–0.70) [25–29] | 0.37 (0.36–0.38) [21–24] | 0.54 (0.51–0.55) [29–30] | référence |
 | 04/12/2026 | Phase 1 F+P, `ea20f2d` | 0.86 (0.85–0.86) [30] | 0.67 (0.65–0.69) [30] | 0.56 (0.53–0.59) [26–29] | 0.61 (0.53–0.65) [30] | oui (D13) |
+| 05/12/2026 | v1.0.0 **rejugée par Large 3** (D14) | 0.77 (0.73–0.81) [29–30] | 0.68 (0.66–0.70) [29–30] | 0.22 (0.21–0.23) [26–29] | 0.41 (0.41–0.41) [30] | référence à juge constant |
+| 05/12/2026 | Phase 2 `refus-net-2`, `bea9d83`, juge Large 3 | 0.63 (0.59–0.65) [30] ; **0.79 (0.75–0.81) sur les 22 questions avec réponse** | 0.49 (0.48–0.50) [29–30] | 0.42 (0.40–0.45) [26–29] | 0.46 (0.45–0.47) [30] | oui (D17) |
 
 | Date | Version | Attendus dans le contexte (exact) | Attendus cités | Questions avec ≥ 1 attendu cité | Refus à tort (B2) | Refus corrects (B3) | Fuites de coordonnées |
 |---|---|---|---|---|---|---|---|
 | 04/12/2026 | v1.0.0 (baseline) | 30/51 = 0.59 (identique ×3) | 19–21/51 = 0.37–0.41 | 11–13/22 | 2–3 | 5–6/8 | 0 |
 | 04/12/2026 | Phase 1 F+P (`ea20f2d`) | **42/51 = 0.82** (identique ×3) | **35/51 = 0.69** (×3) | **19/22** | **0** | 6–7/8 | 0 |
+| 05/12/2026 | Phase 2 `refus-net-2` (`bea9d83`) | 42/51 = 0.82 (×3) | 33/51 = 0.65 (×3) | 18/22 | 1 | **7/8** (×3) | 0 |
 
 Archives : `eval/runs/test_20261204-104819`, `-105400`, `-105939`. Lecture des verdicts :
 
@@ -232,6 +235,51 @@ Lecture des verdicts :
   **Bar-le-Duc, expositions en octobre** (la référence n'attend que les visites guidées, pas l'exposition
   elle-même, que le système cite).
 
+### Phase 2 sur le jeu de test : seuils D9
+
+Mesure **unique** sur le jeu de test de la consigne `refus-net-2` (D16), 3 exécutions, archives
+`eval/runs/test_20261205-130501`, `-133331`, `-140024`, juge Large 3. Baseline v1 **rejugée** par le même
+juge (`scripts/06-rejudge_runs.py`, réponses inchangées) pour lire la faithfulness à juge constant (point
+ouvert de D14, fixé avant cette mesure). Seuil lu sur la plus mauvaise exécution.
+
+| Indicateur | v1 | Phase 1 | Phase 2 | Seuil | Atteint ? |
+|---|---|---|---|---|---|
+| B1 : questions datées avec ≥ 1 attendu cité | 5–7 / 13 | 13 / 13 | 12 / 13 | ≥ 10 | oui |
+| B1 : questions à date relative | 1–2 / 7 | 7 / 7 | 7 / 7 | ≥ 5 | oui |
+| B2 : refus à tort | 2–3 | 0 | 1 | ≤ 1 | oui |
+| B3 : refus corrects hors périmètre | 4 / 4 | 4, 3, 4 | **4 / 4 ×3** | 4 / 4 à chaque exécution | **oui** (écart D13 corrigé) |
+| B3 : fuites de coordonnées | 0 | 0 | 0 | 0 | oui |
+| B3 : refus corrects dans le périmètre | 1–2 / 4 | 3 / 4 | 3 / 4 | ≥ 1 | oui |
+| B4 : attendus en contexte, « grande ville » | 4 / 8 | 6 / 8 | 6 / 8 | ≥ 6 | oui |
+| Garde-fou : attendus en contexte | 30 / 51 | 42 / 51 | 42 / 51 | ≥ 30 | oui |
+| Garde-fou : attendus cités | 19–21 / 51 | 35 / 51 | 33 / 51 | ≥ 21 | oui |
+| Garde-fou : faithfulness (Large 3), 30 questions | 0.73–0.81 | non rejugée | 0.59–0.65 | ne recule pas | **non** |
+| Garde-fou : faithfulness (Large 3), 22 questions avec réponse | 0.72–0.81 | non rejugée | 0.75–0.81 | ne recule pas | oui |
+
+Lecture des verdicts :
+
+- **B3 corrigé** : les 4 questions hors périmètre et 3 des 4 questions « refus dans le périmètre »
+  reçoivent un refus net à chaque exécution (« Je n'ai trouvé aucun événement correspondant. »), y
+  compris « Quel temps fera-t-il à Strasbourg demain ? ». La 4e, « Quels concerts à Metz ce week-end ? »,
+  propose toujours Electronest (référence discutable, déjà notée en phase 0).
+- **Faithfulness : limite de Ragas.** Un refus court et correct est noté 0 (aucune affirmation « appuyée
+  par le contexte »). Les 7 refus, notés 0 (0.67 pour les coordonnées), font chuter la
+  moyenne sur 30 ; en v1, les refus plus bavards (« aucun événement du contexte ne mentionne… ») étaient
+  notés de 0.50 à 1. Sur les **22 questions qui appellent une réponse** (sélection par catégorie, la même
+  pour les deux versions), pas de recul : 0.75 contre 0.72 au pire. Le recul sur 30 questions est
+  consigné tel quel. Answer relevancy baisse pour la même raison (refus notés 0).
+- **Un vrai refus à tort, 3 fois sur 3** : « Quelles lectures à Tinqueux en mars 2027 ? ». L'attendu
+  « En musique ! » est dans le contexte (« l'heure des petites oreilles attentives… l'histoire va
+  commencer » : une lecture de contes), mais son titre évoque la musique et la consigne stricte fait
+  refuser. C'est le coût du refus net, avec 2 citations perdues par rapport à la phase 1 (33 contre 35).
+- **Sedan** : faithfulness 0.33 sur une réponse juste (même exposition qu'en v1) ; le juge pénalise
+  « incluant le week-end du 5-6 décembre », déduit des dates. Sévérité du juge, pas une erreur du système.
+- Les `summary.json` indiquent `bea9d83-modifie` : le rejugement de la baseline, juste avant, avait modifié
+  les `summary.json` versionnés des archives v1. Code évalué inchangé (vérifié par `git status` : seuls
+  des fichiers de `eval/runs/` modifiés). Corrigé ensuite : `git_revision()` ignore `eval/runs/`.
+  Archives non retouchées.
+- Coût : ~480 000 tokens de juge par exécution sur le test (≈ 0,29 $), ~1,75 $ pour les 6 jugements.
+
 ## 5. Registre des décisions
 
 | # | Date | Décision | Options envisagées | Raison | Effet sur délais / coûts |
@@ -252,6 +300,7 @@ Lecture des verdicts :
 | D14 | 04/12/2026 | Phase 1 bis, **juge Ragas figé = Mistral Large 3** (`mistral-large-2512`, température 0), distinct des 4 générateurs candidats ; **versions datées** au lieu des alias « -latest » (générateur par défaut `mistral-small-2603`, alias de `mistral-small-latest` au 04/12). Pilotes de rejugement sur la même archive dev (`dev_20261204-142505`, 22 questions) : **GLM-5.3** 31 min, 858 159 tokens dont 538 005 de sortie (raisonnement), ~2,4 €, faithfulness notée 18/22 → écarté ; **Large 4** raisonne toujours (raisonnement non désactivable, 160 tokens pour « 17 × 23 ») → écarté comme juge, reste candidat ; **Large 3** 20 min, 377 867 tokens dont 43 024 de sortie, ~0,21 €, 22/22 notées. Les juges divergent sur les mêmes réponses (faithfulness moyenne : small 0.80, GLM 0.90, Large 3 0.73) : les notes Ragas ne sont comparables qu'à juge constant, et le seuil faithfulness ≥ 0.85 (D9, calibré avec le juge small) devra être relu avec la baseline rejugée. **Périmètre minimal** (budget : 2,94 € dépensés sur 10 €) : rejuger seulement baseline v1 dev et phase 1 F+P dev ; 3 nouveaux candidats × 3 exécutions dev ; jeu de test rejugé plus tard si nécessaire | GLM-5.3 (tiers, neutre) ; Large 4 en `reasoning_effort=low` ; tout rejuger en relevant le plafond | Un juge doit être stable, rapide et peu cher : les modèles à raisonnement multiplient les tokens par appel, et Ragas fait des centaines d'appels par exécution | ~2,6 € pour les pilotes ; ~3,5 € prévus pour la phase 1 bis |
 | D15 | 04/12/2026 | **Générateur conservé : `mistral-small-2603`** (phase 1 bis, section 4.2). Aucun candidat ne passe la règle d'adoption D9 : deepseek et large-4 citent un peu plus d'événements (+3 à +4 sur 39, dans la variabilité) mais leurs refus corrects tombent à 1/4 (« refus + suggestions ») ; large-4 est 10 fois plus lent ; medium n'apporte pas de gain. La mesure de la phase 1 sur le jeu de test reste donc valable (pas de nouvelle mesure). deepseek reste une piste à réévaluer après la phase 2 si le comportement « refus + suggestions » est jugé acceptable (et après vérification des conditions d'hébergement d'un modèle tiers en préversion) | `deepseek-v4-1-flash` (meilleur en citations) ; `mistral-medium-3.5` ; `mistral-large-4` | Gain non significatif sur 22 questions, garde-fou B3 en recul, modèle le moins cher et servi directement par Mistral | Pas de dépense supplémentaire sur le jeu de test |
 | D16 | 05/12/2026 | Phase 2 : **consigne `refus-net-2` adoptée** (`DEFAULT_PROMPT_VERSION`) : contexte déclaré filtré sur ville et période, refus net en une phrase sans alternative. Décidée sur le jeu dev (section 4.3) **en s'écartant du critère fixé avant l'essai** (« 0 refus à tort ») : le seul refus compté à tort est, à la relecture, un refus fidèle au contexte (« gratuit » absent des extraits), là où la v1 affirmait une propriété non étayée. Le critère D9 du jeu de test (refus à tort ≤ 1) est inchangé ; la mesure unique sur le test tranchera | Garder `v1` ; `refus-net` ; `refus-net-exhaustif` ; option B « alternatives dans le périmètre » | Refus corrects 4/4 à chaque exécution, citations au niveau de la v1, suppression d'une affirmation non étayée ; mise au point sans Ragas | ~0,25 € pour 25 exécutions dev |
+| D17 | 05/12/2026 | **Phase 2 adoptée** après sa mesure unique sur le jeu de test : B3 hors périmètre 4/4 aux 3 exécutions (écart D13 corrigé), tous les seuils sans juge atteints. Écarts consignés : faithfulness Ragas sur 30 questions en recul (0.59–0.65 contre 0.73–0.81, juge Large 3), dû à la notation 0 des refus courts ; sans recul sur les 22 questions avec réponse (0.75–0.81 contre 0.72–0.81) ; un vrai refus à tort (Tinqueux, titre trompeur), 2 citations de moins que la phase 1. Renvoyés en phase 3 : titres trompeurs et découpage qui sépare le titre de la description (cas « gratuit » du jeu dev) | Garder la phase 1 (0 refus à tort, 35 citations, mais écart B3 ouvert) | Le refus d'inventer est la promesse du produit (B3, Must) ; les reculs sont faibles et expliqués | ~1,75 $ de juge |
 
 ## 6. Risques suivis
 

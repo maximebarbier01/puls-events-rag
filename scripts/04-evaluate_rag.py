@@ -68,10 +68,12 @@ def git_revision() -> str:
         sha = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
         ).stdout.strip()
-        # Fichiers suivis seulement : l'archive eval/runs/ créée par l'exécution elle-même
-        # ne doit pas faire passer l'arbre pour modifié.
+        # Fichiers suivis seulement, hors eval/runs/ : les archives (créées par l'exécution, ou
+        # complétées par 05-recheck / 06-rejudge) sont des résultats, pas du code évalué.
         dirty = subprocess.run(
-            ["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True
+            ["git", "status", "--porcelain", "--untracked-files=no", "--", ".", ":(exclude)eval/runs"],
+            capture_output=True,
+            text=True,
         ).stdout
         return sha + ("-modifie" if dirty.strip() else "")
     except (OSError, subprocess.CalledProcessError):
