@@ -33,5 +33,30 @@
     "wrong_refusals": 0,
     "correct_refusals": 4,
     "contact_leaks": 0
+  },
+  "rejudged": {
+    "mistral-large-2512": {
+      "date": "2026-12-04T17:53:15",
+      "git": "3c0963b",
+      "ragas": {
+        "faithfulness": 0.665,
+        "answer_relevancy": 0.728,
+        "llm_context_precision_with_reference": 0.433,
+        "context_recall": 0.415
+      },
+      "ragas_n_scored": {
+        "faithfulness": 22,
+        "answer_relevancy": 22,
+        "llm_context_precision_with_reference": 22,
+        "context_recall": 22
+      },
+      "tokens": {
+        "mistral-large-2512": {
+          "input_tokens": 339555,
+          "output_tokens": 41894,
+          "total_tokens": 381449
+        }
+      }
+    }
   }
 }
