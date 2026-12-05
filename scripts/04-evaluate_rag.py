@@ -15,7 +15,9 @@ resteraient sinon incomparables d'un jour à l'autre. L'index du snapshot est re
 en mémoire à chaque exécution (une à deux minutes de vectorisation locale, sans clé API).
 
 Phase 1 bis : `--modele` choisit le générateur, `--juge` le juge Ragas (figé par défaut, distinct
-des générateurs comparés). Tokens consommés et durée de génération sont archivés (coût, latence).
+des générateurs comparés). Phase 2 : `--consigne` choisit la version de la consigne ;
+`--juge aucun` saute Ragas (contrôle sans juge seulement : mise au point sur le jeu dev quasi
+gratuite, Ragas réservé à la mesure sur le jeu de test). Tokens consommés et durée de génération sont archivés (coût, latence).
 
 Fait de vrais appels à l'API Mistral (génération des réponses + jugement des
 métriques) : coûte quelques dizaines de centimes et prend une minute ou deux, ce
@@ -35,7 +37,13 @@ from dotenv import load_dotenv
 
 from langchain_core.callbacks import get_usage_metadata_callback
 
-from app.rag.chain import DEFAULT_DATE_IN_PROMPT, DEFAULT_MODEL, get_llm
+from app.rag.chain import (
+    DEFAULT_DATE_IN_PROMPT,
+    DEFAULT_MODEL,
+    DEFAULT_PROMPT_VERSION,
+    SYSTEM_PROMPTS,
+    get_llm,
+)
 from app.rag.evaluation import (
     DEFAULT_JUDGE_MODEL,
     EVAL_SETS,
@@ -60,10 +68,12 @@ def git_revision() -> str:
         sha = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
         ).stdout.strip()
-        # Fichiers suivis seulement : l'archive eval/runs/ créée par l'exécution elle-même
-        # ne doit pas faire passer l'arbre pour modifié.
+        # Fichiers suivis seulement, hors eval/runs/ : les archives (créées par l'exécution, ou
+        # complétées par 05-recheck / 06-rejudge) sont des résultats, pas du code évalué.
         dirty = subprocess.run(
-            ["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True
+            ["git", "status", "--porcelain", "--untracked-files=no", "--", ".", ":(exclude)eval/runs"],
+            capture_output=True,
+            text=True,
         ).stdout
         return sha + ("-modifie" if dirty.strip() else "")
     except (OSError, subprocess.CalledProcessError):
@@ -85,7 +95,15 @@ def parse_args() -> argparse.Namespace:
         help="donner la date du jour et la période au modèle (A/B de la phase 1)",
     )
     parser.add_argument("--modele", default=DEFAULT_MODEL, help="modèle générateur (version datée)")
-    parser.add_argument("--juge", default=DEFAULT_JUDGE_MODEL, help="modèle juge Ragas (figé)")
+    parser.add_argument(
+        "--juge", default=DEFAULT_JUDGE_MODEL, help="modèle juge Ragas (figé), ou « aucun »"
+    )
+    parser.add_argument(
+        "--consigne",
+        choices=sorted(SYSTEM_PROMPTS),
+        default=DEFAULT_PROMPT_VERSION,
+        help="version de la consigne donnée au modèle (phase 2)",
+    )
     return parser.parse_args()
 
 
@@ -106,7 +124,8 @@ def main() -> None:
     print(f"Construction de l'index du snapshot ({eval_set.snapshot_date.date()})...")
     vectorstore = build_snapshot_vectorstore(snapshot_path, eval_set.snapshot_date, embeddings)
     llm = get_llm(model=args.modele)
-    judge_llm = get_llm(model=args.juge, temperature=JUDGE_TEMPERATURE)
+    with_ragas = args.juge != "aucun"
+    judge_llm = get_llm(model=args.juge, temperature=JUDGE_TEMPERATURE) if with_ragas else None
 
     print(f"Génération des réponses ({args.modele}, appels réels à l'API)...")
     date_in_prompt = args.date_prompt == "oui"
@@ -118,18 +137,24 @@ def main() -> None:
             llm,
             today=eval_set.snapshot_date.date(),
             date_in_prompt=date_in_prompt,
+            prompt_version=args.consigne,
         )
     generation_seconds = time.perf_counter() - started
 
-    print(f"Évaluation Ragas (juge {args.juge})...")
-    with get_usage_metadata_callback() as judge_usage:
-        results_df = run_evaluation(
-            qa_pairs, vectorstore, llm, embeddings, answers=answers, judge_llm=judge_llm
-        )
-
-    results_path.parent.mkdir(parents=True, exist_ok=True)
-    results_df.to_csv(results_path, index=False)
-    print(f"Détail par question sauvegardé dans {results_path}")
+    results_df = pd.DataFrame()
+    judge_tokens: dict = {}
+    if with_ragas:
+        print(f"Évaluation Ragas (juge {args.juge})...")
+        with get_usage_metadata_callback() as judge_usage:
+            results_df = run_evaluation(
+                qa_pairs, vectorstore, llm, embeddings, answers=answers, judge_llm=judge_llm
+            )
+        judge_tokens = usage_by_model(judge_usage.usage_metadata)
+        results_path.parent.mkdir(parents=True, exist_ok=True)
+        results_df.to_csv(results_path, index=False)
+        print(f"Détail par question sauvegardé dans {results_path}")
+    else:
+        print("Ragas sauté (--juge aucun) : contrôle sans juge seulement.")
 
     numeric_columns = results_df.select_dtypes(include="number").columns
     ragas_means = {col: round(float(results_df[col].mean()), 3) for col in numeric_columns}
@@ -155,7 +180,8 @@ def main() -> None:
     # Archive de l'exécution, pour relire les verdicts et comparer les versions.
     run_dir = RUNS_DIR / f"{eval_set.name}_{datetime.now():%Y%m%d-%H%M%S}"
     run_dir.mkdir(parents=True)
-    results_df.to_csv(run_dir / "ragas.csv", index=False)
+    if with_ragas:
+        results_df.to_csv(run_dir / "ragas.csv", index=False)
     with open(run_dir / "details.jsonl", "w", encoding="utf-8") as f:
         for i, (item, result) in enumerate(zip(qa_pairs, answers, strict=True)):
             record = {
@@ -177,6 +203,7 @@ def main() -> None:
         "judge_model": args.juge,
         "reference_date": eval_set.snapshot_date.date().isoformat(),
         "date_in_prompt": date_in_prompt,
+        "prompt_version": args.consigne,
         "date": datetime.now().isoformat(timespec="seconds"),
         "ragas": ragas_means,
         # Nombre de questions effectivement notées par métrique (le juge peut échouer : format, 429).
@@ -187,7 +214,7 @@ def main() -> None:
         "generation_seconds_per_question": round(generation_seconds / len(qa_pairs), 2),
         "tokens": {
             "generation": usage_by_model(generation_usage.usage_metadata),
-            "judge": usage_by_model(judge_usage.usage_metadata),
+            "judge": judge_tokens,
         },
     }
     summary_text = json.dumps(summary, ensure_ascii=False, indent=2) + "\n"

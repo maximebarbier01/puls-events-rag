@@ -31,5 +31,30 @@
     "answer_relevancy": 29,
     "llm_context_precision_with_reference": 24,
     "context_recall": 29
+  },
+  "rejudged": {
+    "mistral-large-2512": {
+      "date": "2026-12-05T12:05:24",
+      "git": "bea9d83",
+      "ragas": {
+        "faithfulness": 0.81,
+        "answer_relevancy": 0.702,
+        "llm_context_precision_with_reference": 0.232,
+        "context_recall": 0.405
+      },
+      "ragas_n_scored": {
+        "faithfulness": 30,
+        "answer_relevancy": 30,
+        "llm_context_precision_with_reference": 26,
+        "context_recall": 30
+      },
+      "tokens": {
+        "mistral-large-2512": {
+          "input_tokens": 559444,
+          "output_tokens": 59930,
+          "total_tokens": 619374
+        }
+      }
+    }
   }
 }

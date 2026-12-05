@@ -53,8 +53,9 @@ def recheck(run_dir: Path) -> dict:
         for record, check in zip(records, checks, strict=True):
             f.write(json.dumps(record | {"checks": check}, ensure_ascii=False) + "\n")
 
-    ragas = pd.read_csv(run_dir / "ragas.csv").select_dtypes(include="number")
-    summary["ragas_n_scored"] = {col: int(ragas[col].notna().sum()) for col in ragas.columns}
+    if (run_dir / "ragas.csv").exists():  # absent si l'exécution a sauté Ragas (--juge aucun)
+        ragas = pd.read_csv(run_dir / "ragas.csv").select_dtypes(include="number")
+        summary["ragas_n_scored"] = {col: int(ragas[col].notna().sum()) for col in ragas.columns}
     summary["judge_free"] = summarize_checks(pd.DataFrame(checks))
     summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return summary["judge_free"]

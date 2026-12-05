@@ -6,6 +6,7 @@ from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
 from app.rag.chain import (
     SYSTEM_PROMPT,
+    SYSTEM_PROMPTS,
     answer_question,
     detect_city,
     format_docs,
@@ -77,9 +78,12 @@ def test_system_prompt_instructs_the_model_to_refuse_when_context_does_not_match
     que le vrai modèle obéit (ça, seul un appel réel peut le confirmer — voir
     tests/test_rag_integration.py), juste que l'instruction est toujours présente."""
     prompt_lower = SYSTEM_PROMPT.lower()
-    assert "correspond" in prompt_lower
-    assert "dis-le clairement" in prompt_lower
-    assert "invente" in prompt_lower
+    assert "uniquement à partir des événements listés dans le contexte" in prompt_lower
+    assert "aucun événement correspondant" in prompt_lower
+    assert "aucune alternative" in prompt_lower
+    # La consigne v1 (mesurée en v1 et en phase 1) garde sa propre règle anti-invention.
+    assert "dis-le clairement" in SYSTEM_PROMPTS["v1"].lower()
+    assert "invente" in SYSTEM_PROMPTS["v1"].lower()
 
 
 def test_prompt_formats_without_error_and_keeps_context_and_question():
@@ -278,3 +282,28 @@ def test_message_text_keeps_only_user_facing_text():
     blocks = [{"type": "thinking", "thinking": "..."}, {"type": "text", "text": "Voici."}]
     assert message_text(blocks) == "Voici."
     assert message_text("Voici.") == "Voici."
+
+
+def test_prompt_versions():
+    from app.rag.chain import DEFAULT_PROMPT_VERSION, SYSTEM_PROMPTS, build_prompt
+
+    assert SYSTEM_PROMPTS[DEFAULT_PROMPT_VERSION] == SYSTEM_PROMPT
+    assert DEFAULT_PROMPT_VERSION == "refus-net-2"  # D16
+    assert "aucune alternative" in SYSTEM_PROMPTS["refus-net"]
+    assert "sans en omettre" not in SYSTEM_PROMPTS["refus-net"]
+    assert "sans en omettre" in SYSTEM_PROMPTS["refus-net-exhaustif"]
+    assert "aucune alternative" in SYSTEM_PROMPTS["refus-net-2"]
+    assert "couvre la date demandée" in SYSTEM_PROMPTS["refus-net-2"]
+    assert DEFAULT_PROMPT_VERSION in SYSTEM_PROMPTS
+    for version, text in SYSTEM_PROMPTS.items():
+        messages = build_prompt(version).format_messages(context="X", question="Y")
+        assert messages[0].content == text  # pas d'accolade égarée
+
+
+def test_answer_question_uses_the_requested_prompt_version(dated_vectorstore):
+    llm = RecordingLLM()
+    answer_question(
+        dated_vectorstore, llm, "Quoi à Metz demain ?", today=date(2026, 12, 4),
+        prompt_version="refus-net",
+    )
+    assert "aucune alternative" in llm.messages[0].content

@@ -29,8 +29,10 @@ DEFAULT_DATE_IN_PROMPT = True
 NO_EVENT_CONTEXT = "Aucun événement de la base ne correspond à cette recherche."
 
 
-# Instructions données à Mistral pour cadrer la réponse
-SYSTEM_PROMPT = """Tu es l'assistant culturel de Puls-Events. Tu recommandes des \
+# Instructions données au modèle pour cadrer la réponse.
+# v2, phase 2 : plusieurs versions de la consigne, comparées sur le jeu dev (décision D16).
+# Chaque version est figée une fois mesurée : on en ajoute une nouvelle plutôt que de la modifier.
+_PROMPT_HEADER = """Tu es l'assistant culturel de Puls-Events. Tu recommandes des \
 événements culturels à partir du contexte fourni ci-dessous, extrait de notre base \
 d'événements.
 
@@ -38,18 +40,59 @@ Règles :
 - Réponds uniquement à partir des événements listés dans le contexte, ne dis rien qui \
 n'y figure pas.
 - Cite les informations utiles pour chaque événement mentionné : titre, dates, lieu.
-- Si aucun événement du contexte ne correspond réellement à la question, dis-le \
+"""
+_RULE_REFUSAL_V1 = """- Si aucun événement du contexte ne correspond réellement à la question, dis-le \
 clairement plutôt que d'inventer une réponse.
-- Réponds en français, de façon concise et naturelle."""
+"""
+# Phase 2 : refus NET (option A, décidée le 05/12/2026). Mesuré en phase 1 : quand rien ne
+# correspond, le modèle disait « aucun » puis proposait d'autres événements (« refus + suggestions »).
+_RULE_REFUSAL_NET = """- Si aucun événement du contexte ne correspond réellement à la question (type \
+d'événement, lieu et date demandés), ou si la question ne porte pas sur un événement culturel, \
+réponds seulement, en une phrase, que tu n'as trouvé aucun événement correspondant : ne propose \
+alors aucun autre événement ni aucune alternative.
+"""
+# Phase 2 : exhaustivité. Mesuré en phase 1 : des événements attendus présents dans le contexte
+# étaient omis de réponses par ailleurs correctes (Langres ce week-end, Strasbourg demain).
+_RULE_EXHAUSTIVE = """- Cite tous les événements du contexte qui correspondent à la question, sans en \
+omettre aucun.
+"""
+# Phase 2, itération 2 : « refus-net » rendait le modèle trop strict sur les dates (expositions en
+# cours écartées, refus à tort sur une question datée). On lui dit ce qui est vrai : le contexte est
+# déjà filtré sur la ville et la période ; il ne juge plus que l'adéquation à la demande.
+_RULE_CONTEXT_FILTERED = """- Les événements du contexte ont déjà été sélectionnés pour la ville et la période \
+demandées, quand la question en précise : un événement qui se déroule sur plusieurs jours, comme \
+une exposition, correspond dès qu'il couvre la date demandée.
+"""
+_RULE_REFUSAL_NET_2 = """- Si aucun événement du contexte ne correspond à ce qui est demandé, ou si la \
+question ne porte pas sur un événement culturel, réponds seulement, en une phrase, que tu n'as \
+trouvé aucun événement correspondant : ne propose alors aucun autre événement ni aucune \
+alternative.
+"""
+_PROMPT_FOOTER = "- Réponds en français, de façon concise et naturelle."
+
+SYSTEM_PROMPTS = {
+    "v1": _PROMPT_HEADER + _RULE_REFUSAL_V1 + _PROMPT_FOOTER,
+    "refus-net": _PROMPT_HEADER + _RULE_REFUSAL_NET + _PROMPT_FOOTER,
+    "refus-net-exhaustif": _PROMPT_HEADER + _RULE_REFUSAL_NET + _RULE_EXHAUSTIVE + _PROMPT_FOOTER,
+    "refus-net-2": _PROMPT_HEADER + _RULE_CONTEXT_FILTERED + _RULE_REFUSAL_NET_2 + _PROMPT_FOOTER,
+}
+# Adoptée en phase 2 (D16) après deux A/B sur le jeu dev ; « v1 » reste disponible.
+DEFAULT_PROMPT_VERSION = "refus-net-2"
+SYSTEM_PROMPT = SYSTEM_PROMPTS[DEFAULT_PROMPT_VERSION]
 
 
-# Construction du prompt envoyé au LLM
-PROMPT = ChatPromptTemplate.from_messages(
-    [
-        ("system", SYSTEM_PROMPT),
-        ("human", "Contexte :\n{context}\n\nQuestion : {question}"),
-    ]
-)
+def build_prompt(version: str = DEFAULT_PROMPT_VERSION) -> ChatPromptTemplate:
+    """Prompt envoyé au modèle pour une version de la consigne."""
+    return ChatPromptTemplate.from_messages(
+        [
+            ("system", SYSTEM_PROMPTS[version]),
+            ("human", "Contexte :\n{context}\n\nQuestion : {question}"),
+        ]
+    )
+
+
+# Construction du prompt envoyé au LLM (consigne par défaut)
+PROMPT = build_prompt()
 
 
 # Objet utilisé pour retourner à la fois la réponse et les documents sources
@@ -217,12 +260,14 @@ def answer_question(
     k: int = DEFAULT_K,
     today: date | None = None,
     date_in_prompt: bool = DEFAULT_DATE_IN_PROMPT,
+    prompt_version: str = DEFAULT_PROMPT_VERSION,
 ) -> RagAnswer:
     """Rechercher les événements proches de la question et générer la réponse.
 
     `today` : date de référence pour « demain », « ce week-end »… (date du snapshot en évaluation,
     date du jour à Paris sinon). `date_in_prompt` : donner aussi au modèle la date du jour et la
-    période retenue (variante mesurée en A/B, phase 1).
+    période retenue (variante mesurée en A/B, phase 1). `prompt_version` : version de la
+    consigne (SYSTEM_PROMPTS, phase 2).
     """
 
     today = today or today_in_paris()
@@ -241,7 +286,7 @@ def answer_question(
         context = f"{dates}\n\n{context}"
 
     # Construction du prompt avec le contexte et la question
-    messages = PROMPT.format_messages(
+    messages = build_prompt(prompt_version).format_messages(
         context=context,
         question=question,
     )
