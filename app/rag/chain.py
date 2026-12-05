@@ -56,12 +56,25 @@ alors aucun autre événement ni aucune alternative.
 _RULE_EXHAUSTIVE = """- Cite tous les événements du contexte qui correspondent à la question, sans en \
 omettre aucun.
 """
+# Phase 2, itération 2 : « refus-net » rendait le modèle trop strict sur les dates (expositions en
+# cours écartées, refus à tort sur une question datée). On lui dit ce qui est vrai : le contexte est
+# déjà filtré sur la ville et la période ; il ne juge plus que l'adéquation à la demande.
+_RULE_CONTEXT_FILTERED = """- Les événements du contexte ont déjà été sélectionnés pour la ville et la période \
+demandées, quand la question en précise : un événement qui se déroule sur plusieurs jours, comme \
+une exposition, correspond dès qu'il couvre la date demandée.
+"""
+_RULE_REFUSAL_NET_2 = """- Si aucun événement du contexte ne correspond à ce qui est demandé, ou si la \
+question ne porte pas sur un événement culturel, réponds seulement, en une phrase, que tu n'as \
+trouvé aucun événement correspondant : ne propose alors aucun autre événement ni aucune \
+alternative.
+"""
 _PROMPT_FOOTER = "- Réponds en français, de façon concise et naturelle."
 
 SYSTEM_PROMPTS = {
     "v1": _PROMPT_HEADER + _RULE_REFUSAL_V1 + _PROMPT_FOOTER,
     "refus-net": _PROMPT_HEADER + _RULE_REFUSAL_NET + _PROMPT_FOOTER,
     "refus-net-exhaustif": _PROMPT_HEADER + _RULE_REFUSAL_NET + _RULE_EXHAUSTIVE + _PROMPT_FOOTER,
+    "refus-net-2": _PROMPT_HEADER + _RULE_CONTEXT_FILTERED + _RULE_REFUSAL_NET_2 + _PROMPT_FOOTER,
 }
 DEFAULT_PROMPT_VERSION = "v1"
 SYSTEM_PROMPT = SYSTEM_PROMPTS[DEFAULT_PROMPT_VERSION]

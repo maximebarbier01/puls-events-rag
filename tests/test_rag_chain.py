@@ -288,6 +288,8 @@ def test_prompt_versions():
     assert "aucune alternative" in SYSTEM_PROMPTS["refus-net"]
     assert "sans en omettre" not in SYSTEM_PROMPTS["refus-net"]
     assert "sans en omettre" in SYSTEM_PROMPTS["refus-net-exhaustif"]
+    assert "aucune alternative" in SYSTEM_PROMPTS["refus-net-2"]
+    assert "couvre la date demandée" in SYSTEM_PROMPTS["refus-net-2"]
     assert DEFAULT_PROMPT_VERSION in SYSTEM_PROMPTS
     for version, text in SYSTEM_PROMPTS.items():
         messages = build_prompt(version).format_messages(context="X", question="Y")
