@@ -6,12 +6,16 @@ import pandas as pd
 
 from pathlib import Path
 
+from app.rag.chain import DEFAULT_MODEL
 from app.rag.evaluation import (
+    DEFAULT_JUDGE_MODEL,
     EVAL_SETS,
     SNAPSHOT_DATE as DEV_SNAPSHOT_DATE,
     SNAPSHOT_FILENAME,
     build_snapshot_vectorstore,
+    dataset_from_ragas_csv,
     load_qa_dataset,
+    usage_by_model,
 )
 
 SNAPSHOT_DATE = datetime(2026, 9, 24, tzinfo=timezone.utc)
@@ -118,3 +122,31 @@ def test_test_set_is_well_formed():
             assert item["n_expected_events"] == 0
         else:
             assert 1 <= item["n_expected_events"] <= 5
+
+
+def test_dataset_from_archived_ragas_csv_keeps_contexts(tmp_path):
+    # Rejugement (phase 1 bis) : on relit ragas.csv tel que Ragas l'écrit, contextes compris.
+    archived = pd.DataFrame(
+        {
+            "user_input": ["Quels concerts à Wassy ?"],
+            "retrieved_contexts": [["Concert A\nLieu : Wassy", "Concert B, l'été"]],
+            "response": ["Concert A."],
+            "reference": ["Concert A et Concert B."],
+            "faithfulness": [1.0],
+        }
+    )
+    archived.to_csv(tmp_path / "ragas.csv", index=False)
+    dataset = dataset_from_ragas_csv(pd.read_csv(tmp_path / "ragas.csv"))
+    sample = dataset.samples[0]
+    assert sample.retrieved_contexts == ["Concert A\nLieu : Wassy", "Concert B, l'été"]
+    assert sample.response == "Concert A."
+
+
+def test_judge_is_pinned_and_distinct_from_the_generator():
+    assert DEFAULT_JUDGE_MODEL != DEFAULT_MODEL
+    assert "latest" not in DEFAULT_MODEL and "latest" not in DEFAULT_JUDGE_MODEL
+
+
+def test_usage_by_model_converts_to_plain_ints():
+    usage = {"m": {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15, "extra": 1}}
+    assert usage_by_model(usage) == {"m": {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15}}

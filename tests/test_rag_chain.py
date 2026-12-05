@@ -4,7 +4,14 @@ import pytest
 from langchain_core.documents import Document
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
-from app.rag.chain import SYSTEM_PROMPT, answer_question, detect_city, format_docs, retrieve
+from app.rag.chain import (
+    SYSTEM_PROMPT,
+    answer_question,
+    detect_city,
+    format_docs,
+    message_text,
+    retrieve,
+)
 from app.vectorstore.build import build_index, to_documents
 
 
@@ -264,3 +271,10 @@ def test_answer_question_says_so_when_no_event_matches(dated_vectorstore):
     )
     assert result.sources == []
     assert NO_EVENT_CONTEXT in llm.messages[1].content
+
+
+def test_message_text_keeps_only_user_facing_text():
+    # Modèles de raisonnement : la réponse est une liste de blocs, dont la « réflexion ».
+    blocks = [{"type": "thinking", "thinking": "..."}, {"type": "text", "text": "Voici."}]
+    assert message_text(blocks) == "Voici."
+    assert message_text("Voici.") == "Voici."

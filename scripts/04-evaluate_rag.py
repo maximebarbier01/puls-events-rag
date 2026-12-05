@@ -14,6 +14,9 @@ l'index de production : les événements à venir périment chaque jour, et les 
 resteraient sinon incomparables d'un jour à l'autre. L'index du snapshot est reconstruit
 en mémoire à chaque exécution (une à deux minutes de vectorisation locale, sans clé API).
 
+Phase 1 bis : `--modele` choisit le générateur, `--juge` le juge Ragas (figé par défaut, distinct
+des générateurs comparés). Tokens consommés et durée de génération sont archivés (coût, latence).
+
 Fait de vrais appels à l'API Mistral (génération des réponses + jugement des
 métriques) : coûte quelques dizaines de centimes et prend une minute ou deux, ce
 n'est volontairement pas un test pytest (pas lancé à chaque `pytest`).
@@ -22,6 +25,7 @@ n'est volontairement pas un test pytest (pas lancé à chaque `pytest`).
 import argparse
 import json
 import subprocess
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -29,13 +33,18 @@ import pandas as pd
 
 from dotenv import load_dotenv
 
-from app.rag.chain import DEFAULT_DATE_IN_PROMPT, get_llm
+from langchain_core.callbacks import get_usage_metadata_callback
+
+from app.rag.chain import DEFAULT_DATE_IN_PROMPT, DEFAULT_MODEL, get_llm
 from app.rag.evaluation import (
+    DEFAULT_JUDGE_MODEL,
     EVAL_SETS,
+    JUDGE_TEMPERATURE,
     build_snapshot_vectorstore,
     collect_answers,
     load_qa_dataset,
     run_evaluation,
+    usage_by_model,
 )
 from app.rag.judge_free import check_rag_answer, generic_segments, sources_of, summarize_checks
 from app.vectorstore.build import get_embeddings
@@ -75,6 +84,8 @@ def parse_args() -> argparse.Namespace:
         default="oui" if DEFAULT_DATE_IN_PROMPT else "non",
         help="donner la date du jour et la période au modèle (A/B de la phase 1)",
     )
+    parser.add_argument("--modele", default=DEFAULT_MODEL, help="modèle générateur (version datée)")
+    parser.add_argument("--juge", default=DEFAULT_JUDGE_MODEL, help="modèle juge Ragas (figé)")
     return parser.parse_args()
 
 
@@ -94,20 +105,27 @@ def main() -> None:
     embeddings = get_embeddings()
     print(f"Construction de l'index du snapshot ({eval_set.snapshot_date.date()})...")
     vectorstore = build_snapshot_vectorstore(snapshot_path, eval_set.snapshot_date, embeddings)
-    llm = get_llm()
+    llm = get_llm(model=args.modele)
+    judge_llm = get_llm(model=args.juge, temperature=JUDGE_TEMPERATURE)
 
-    print("Génération des réponses (appels réels à Mistral)...")
+    print(f"Génération des réponses ({args.modele}, appels réels à l'API)...")
     date_in_prompt = args.date_prompt == "oui"
-    answers = collect_answers(
-        qa_pairs,
-        vectorstore,
-        llm,
-        today=eval_set.snapshot_date.date(),
-        date_in_prompt=date_in_prompt,
-    )
+    started = time.perf_counter()
+    with get_usage_metadata_callback() as generation_usage:
+        answers = collect_answers(
+            qa_pairs,
+            vectorstore,
+            llm,
+            today=eval_set.snapshot_date.date(),
+            date_in_prompt=date_in_prompt,
+        )
+    generation_seconds = time.perf_counter() - started
 
-    print("Évaluation Ragas (juge Mistral)...")
-    results_df = run_evaluation(qa_pairs, vectorstore, llm, embeddings, answers=answers)
+    print(f"Évaluation Ragas (juge {args.juge})...")
+    with get_usage_metadata_callback() as judge_usage:
+        results_df = run_evaluation(
+            qa_pairs, vectorstore, llm, embeddings, answers=answers, judge_llm=judge_llm
+        )
 
     results_path.parent.mkdir(parents=True, exist_ok=True)
     results_df.to_csv(results_path, index=False)
@@ -155,7 +173,8 @@ def main() -> None:
         "dataset": eval_set.dataset_filename,
         "snapshot": eval_set.snapshot_filename,
         "git": revision,
-        "model": getattr(llm, "model", None),
+        "model": args.modele,
+        "judge_model": args.juge,
         "reference_date": eval_set.snapshot_date.date().isoformat(),
         "date_in_prompt": date_in_prompt,
         "date": datetime.now().isoformat(timespec="seconds"),
@@ -163,6 +182,13 @@ def main() -> None:
         # Nombre de questions effectivement notées par métrique (le juge peut échouer : format, 429).
         "ragas_n_scored": {col: int(results_df[col].notna().sum()) for col in numeric_columns},
         "judge_free": summary_checks,
+        # Coût et latence (phase 1 bis) : tokens par modèle, durée de génération (séquentielle).
+        "generation_seconds": round(generation_seconds, 1),
+        "generation_seconds_per_question": round(generation_seconds / len(qa_pairs), 2),
+        "tokens": {
+            "generation": usage_by_model(generation_usage.usage_metadata),
+            "judge": usage_by_model(judge_usage.usage_metadata),
+        },
     }
     summary_text = json.dumps(summary, ensure_ascii=False, indent=2) + "\n"
     (run_dir / "summary.json").write_text(summary_text, encoding="utf-8")

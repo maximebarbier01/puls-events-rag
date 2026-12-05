@@ -17,7 +17,7 @@ note dans la colonne « Réel » et s'explique dans le registre des décisions.
 |---|---|---|---|---|---|---|---|
 | 0. Cadrage | Besoins, nouveau jeu de test figé, baseline v1 remesurée, seuils | `docs/v2/besoins.md`, `eval/test_v2.json`, `eval/runs/` | 04/12 | à fixer | 04/12 | 04/12 | terminé (PR à merger) |
 | 1. Filtre temporel | Extraction de la période + filtre sur les dates | code + tests + mesure | 04/12 | à fixer | 04/12 | 04/12 | terminé, adopté (D13) ; écart B3 renvoyé en phase 2 |
-| 1 bis. Choix du générateur | Juge Ragas figé, baseline rejugée, comparaison de 4 modèles (dont un tiers) sur la chaîne v2 | mesure + coût + latence | après la phase 1 | à fixer | | | à faire (ajoutée le 04/12, D10) |
+| 1 bis. Choix du générateur | Juge Ragas figé, baseline rejugée, comparaison de 4 modèles (dont un tiers) sur la chaîne v2 | mesure + coût + latence | après la phase 1 | à fixer | 04/12 | 04/12 | terminé : `mistral-small` conservé (D15) |
 | 2. Sur-refus | Consigne de refus / filtrage du contexte | code + mesure A/B | à fixer | à fixer | | | à faire |
 | 3. Classement dans une ville | Reranker ou embedding plus fort | code + mesure + coût | à fixer | à fixer | | | à faire |
 | 4. Démo publique | Déploiement + reconstruction régulière de l'index | URL publique | à fixer | à fixer | | | à faire |
@@ -40,6 +40,7 @@ Les scénarios budgétaires prévisionnels vont dans le rapport (section 4.2).
 | Date | Poste | Détail (modèle, nb d'appels, run) | Coût (€) | Source du chiffre |
 |---|---|---|---|---|
 | 04/12/2026 | API Mistral — génération + juge Ragas | Baseline v1 sur le jeu de test : 3 exécutions × 30 questions, `mistral-small-latest` (générateur et juge) | **≤ 0,20** | console Mistral, Subscription : dépense pay-as-you-go cumulée du mois = 0,2 € au 04/12 (majorant : inclut tout usage depuis le 1er décembre) ; plafond mensuel fixé à 10 € |
+| 04/12/2026 | API Mistral — phase 1 + pilote du juge | Depuis le relevé précédent : A/B dev (6 exécutions × 22 questions, `mistral-small`), mesure test de la phase 1 (3 × 30), pilote de rejugement GLM-5.3 (1 archive dev, 858 159 tokens dont 538 005 en sortie), quelques appels d'essai | **2,74** (2,94 − 0,20) | console Mistral, Subscription : dépense cumulée du mois = 2,94 € au 04/12 vers 16 h. Répartition par modèle à lire dans Usage ; estimation au tarif public : ~2,4 € pour le seul pilote GLM |
 | | API Mistral — évaluation | | | console Mistral |
 | | API Mistral — génération | | | console Mistral |
 | | Hébergement démo | | | facture hébergeur |
@@ -148,6 +149,45 @@ Ragas : 19 à 22 questions notées sur 22 selon la métrique. Lecture des verdic
 - Faithfulness sur le jeu dev (0.72–0.80) reste sous 0.85, mais le seuil D9 s'applique au jeu de test ;
   la v1 était à 0.53–0.61 sur ce même jeu.
 
+### 4.2 Phase 1 bis : choix du générateur (jeu dev, juge figé Large 3)
+
+Toutes les notes Ragas de cette section sont données par le **même juge** (`mistral-large-2512`, D14) :
+archives de la v1 et de la phase 1 **rejugées** (`scripts/06-rejudge_runs.py`, réponses inchangées),
+candidats évalués avec `--modele`. Chaîne de la phase 1 (F+P) identique pour tous. Min–max sur 3
+exécutions, seuil lu sur la plus mauvaise. « Relatives » = 6 questions à date relative avec réponse.
+
+| Générateur | Attendus cités /39 | Questions avec ≥ 1 cité /18 | Relatives /6 | Refus à tort | Refus corrects /4 | Faithfulness (Large 3) | Latence / question | Tokens de sortie (22 q.) |
+|---|---|---|---|---|---|---|---|---|
+| v1 (baseline rejugée) | 6–8 | 6–8 | 1–3 | 4–5 | 3 | 0.39–0.64 | — | — |
+| **`mistral-small-2603`** (phase 1) | 20–21 | 14 | 6 | 0 | 3–4 | 0.67–0.73 | ~1 s | non mesuré |
+| `mistral-medium-2604` | 21–23 | 15 | 6 | 0 | 3 | 0.63–0.66 | 0.9–1.1 s | ~1 800 |
+| `mistral-large-4-0` | 23–24 | 14 | 5–6 | 0 | 1–3 | 0.70–0.72 | 9.4–10.4 s | ~23 500 (raisonnement) |
+| `deepseek-v4-1-flash-1017` | 24–25 | 15 | 6 | 0 | 1 | 0.71–0.72 | 0.9–1.2 s | ~3 800 |
+
+Archives : medium `dev_20261204-183517`, `-194225`, `-204846` ; large-4 `-190022`, `-200618`, `-211320` ;
+deepseek `-192215`, `-202743`, `-213421` ; small = phase 1 `-142505`, `-143241`, `-144015` ; v1 `-115944`,
+`-120341`, `-120744`. Juge : ~370 000 à 415 000 tokens par exécution (≈ 0,21 €), soit l'essentiel du coût ;
+la génération coûte de l'ordre de 0,01 à 0,07 $ par exécution selon le modèle (tarifs publics).
+
+Lecture des verdicts :
+
+- **Les refus « manqués » de deepseek et large-4 ne sont pas des inventions** : « refus + suggestions ».
+  Ex. (deepseek, brownie) : « Je ne peux pas répondre […] aucun événement ne donne la recette […] le
+  contexte mentionne seulement des ateliers cuisine… » ; (large-4, concerts à Metz le 3 octobre) : « il
+  n'y a pas de concert […] la programmation concerne plutôt […] blind test musical ». Même comportement
+  que la question météo de la phase 1 (D13). L'instrument le compte comme refus manqué : garde-fou en
+  recul selon D9. Savoir si ce comportement est souhaitable relève de la phase 2.
+- **Gain de citations faible** : deepseek +4 attendus cités sur 39 et +1 question par rapport à small,
+  sur 22 questions, de l'ordre de la variabilité d'une exécution à l'autre.
+- **large-4** : 10 fois plus lent (raisonnement non désactivable), une question relative manquée.
+- **medium** : réponses plus courtes (254 caractères en moyenne contre 271 pour small, 594 pour
+  deepseek) mais complètes à la relecture ; pas meilleur que small, tarif environ 10 fois supérieur.
+- **À juge constant, la phase 1 améliore aussi la faithfulness** (v1 0.39–0.64 → 0.67–0.73), ce que le
+  juge small ne montrait pas (0.85–0.95 en v1 sur le test, 0.85 en phase 1). **Point ouvert** : le seuil
+  faithfulness ≥ 0.85 (D9) a été calibré avec le juge small ; les phases suivantes, jugées par Large 3,
+  devront être comparées à la baseline du jeu de test **rejugée par Large 3** (≈ 1,7 € pour les 6
+  archives de test, reporté pour raison de budget).
+
 ## 5. Registre des décisions
 
 | # | Date | Décision | Options envisagées | Raison | Effet sur délais / coûts |
@@ -165,6 +205,8 @@ Ragas : 19 à 22 questions notées sur 22 selon la métrique. Lecture des verdic
 | D11 | 04/12/2026 | Phase 1 : variante **F+P retenue** (filtre ville + période, **et** date du jour + période demandée écrites dans le prompt ; `DEFAULT_DATE_IN_PROMPT = True`). Décidé sur le jeu dev uniquement (section 4.1), en lisant la pire des 3 exécutions : 20 attendus cités contre 12, 14/18 questions contre 10, 0 refus à tort contre 4. Prochaine étape : **une seule** mesure sur le jeu de test (3 exécutions) | F seul (filtre sans date dans le prompt) | F+P l'emporte sur tous les indicateurs exacts, sans recul de garde-fou ; le refus « manqué » de Metz est une réponse honnête mal comptée par l'instrument | 6 exécutions dev ; coût à relever sur la console |
 | D12 | 04/12/2026 | **Instrument corrigé** (contrôle sans juge v3) : ligatures « œ » / « æ » écrites « oe » / « ae » avant comparaison des titres. Découvert à la relecture des verdicts de la phase 1 sur le test (Sedan). Recalcul hors ligne des 15 archives (`05-recheck_runs.py`) : seule cette question change ; aucune exécution de la baseline (dev ou test) ne change | Laisser le bug | Correction objective, appliquée à toutes les versions ; même démarche que D8 | 0 € |
 | D13 | 04/12/2026 | **Phase 1 adoptée** (filtre ville + période, date du jour et période dans le prompt) après sa mesure unique sur le jeu de test : 9 seuils D9 mesurables atteints sur 10, dont B1 (13/13 datées, 7/7 relatives) et B2 (0 refus à tort) ; garde-fous tenus (faithfulness 0.85, de justesse). **Écart assumé** : B3 hors périmètre 3/4 sur 1 exécution (météo : refus explicite suivi d'événements réels), renvoyé en phase 2 ; l'instrument n'est pas modifié pour ce cas. B7 à relever | Rejeter la phase 1 au nom de la règle d'adoption (un garde-fou en recul) ; redéfinir le refus pour faire passer B3 | Le recul porte sur 1 question dans 1 exécution sur 3, sans invention ni fuite, alors que B1 et B2 passent de l'échec au seuil ; redéfinir le refus après avoir vu le test serait déplacer le seuil | Phase 2 : traiter le cas « refus + suggestions » (mise au point sur dev) |
+| D14 | 04/12/2026 | Phase 1 bis, **juge Ragas figé = Mistral Large 3** (`mistral-large-2512`, température 0), distinct des 4 générateurs candidats ; **versions datées** au lieu des alias « -latest » (générateur par défaut `mistral-small-2603`, alias de `mistral-small-latest` au 04/12). Pilotes de rejugement sur la même archive dev (`dev_20261204-142505`, 22 questions) : **GLM-5.3** 31 min, 858 159 tokens dont 538 005 de sortie (raisonnement), ~2,4 €, faithfulness notée 18/22 → écarté ; **Large 4** raisonne toujours (raisonnement non désactivable, 160 tokens pour « 17 × 23 ») → écarté comme juge, reste candidat ; **Large 3** 20 min, 377 867 tokens dont 43 024 de sortie, ~0,21 €, 22/22 notées. Les juges divergent sur les mêmes réponses (faithfulness moyenne : small 0.80, GLM 0.90, Large 3 0.73) : les notes Ragas ne sont comparables qu'à juge constant, et le seuil faithfulness ≥ 0.85 (D9, calibré avec le juge small) devra être relu avec la baseline rejugée. **Périmètre minimal** (budget : 2,94 € dépensés sur 10 €) : rejuger seulement baseline v1 dev et phase 1 F+P dev ; 3 nouveaux candidats × 3 exécutions dev ; jeu de test rejugé plus tard si nécessaire | GLM-5.3 (tiers, neutre) ; Large 4 en `reasoning_effort=low` ; tout rejuger en relevant le plafond | Un juge doit être stable, rapide et peu cher : les modèles à raisonnement multiplient les tokens par appel, et Ragas fait des centaines d'appels par exécution | ~2,6 € pour les pilotes ; ~3,5 € prévus pour la phase 1 bis |
+| D15 | 04/12/2026 | **Générateur conservé : `mistral-small-2603`** (phase 1 bis, section 4.2). Aucun candidat ne passe la règle d'adoption D9 : deepseek et large-4 citent un peu plus d'événements (+3 à +4 sur 39, dans la variabilité) mais leurs refus corrects tombent à 1/4 (« refus + suggestions ») ; large-4 est 10 fois plus lent ; medium n'apporte pas de gain. La mesure de la phase 1 sur le jeu de test reste donc valable (pas de nouvelle mesure). deepseek reste une piste à réévaluer après la phase 2 si le comportement « refus + suggestions » est jugé acceptable (et après vérification des conditions d'hébergement d'un modèle tiers en préversion) | `deepseek-v4-1-flash` (meilleur en citations) ; `mistral-medium-3.5` ; `mistral-large-4` | Gain non significatif sur 22 questions, garde-fou B3 en recul, modèle le moins cher et servi directement par Mistral | Pas de dépense supplémentaire sur le jeu de test |
 
 ## 6. Risques suivis
 

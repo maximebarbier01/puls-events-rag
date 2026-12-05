@@ -18,7 +18,9 @@ from app.rag.dates import Period, extract_period, format_day
 
 
 # Paramètres par défaut du modèle et de la recherche
-DEFAULT_MODEL = "mistral-small-latest"
+# Version DATÉE, pas « -latest » : l'alias « mistral-small-latest » change de modèle avec le temps
+# (décision D14, phase 1 bis). « mistral-small-2603 » est le modèle visé par l'alias au 04/12/2026.
+DEFAULT_MODEL = "mistral-small-2603"
 DEFAULT_TEMPERATURE = 0.2
 DEFAULT_K = 10
 # v2, phase 1 : donner la date du jour et la période au modèle ? (tranché par l'A/B sur le jeu dev)
@@ -68,6 +70,20 @@ def get_llm(
         model=model,
         temperature=temperature,
     )
+
+
+def message_text(content: str | list) -> str:
+    """Texte d'une réponse de LLM. Certains modèles (raisonnement) renvoient une liste de blocs
+    (« thinking », « text ») : on ne garde que le texte destiné à l'utilisateur."""
+    if isinstance(content, str):
+        return content
+    parts = []
+    for block in content:
+        if isinstance(block, str):
+            parts.append(block)
+        elif isinstance(block, dict) and block.get("type") == "text":
+            parts.append(block.get("text", ""))
+    return "".join(parts)
 
 
 def format_docs(documents: list[Document]) -> str:
@@ -234,7 +250,7 @@ def answer_question(
     response = llm.invoke(messages)
 
     return RagAnswer(
-        answer=response.content,
+        answer=message_text(response.content),
         sources=sources,
         period=period,
     )

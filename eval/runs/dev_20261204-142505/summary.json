@@ -33,5 +33,53 @@
     "wrong_refusals": 0,
     "correct_refusals": 3,
     "contact_leaks": 0
+  },
+  "rejudged": {
+    "zai-glm-5-3": {
+      "date": "2026-12-04T15:46:45",
+      "git": "354e771",
+      "ragas": {
+        "faithfulness": 0.9,
+        "answer_relevancy": 0.706,
+        "llm_context_precision_with_reference": 0.614,
+        "context_recall": 0.699
+      },
+      "ragas_n_scored": {
+        "faithfulness": 18,
+        "answer_relevancy": 22,
+        "llm_context_precision_with_reference": 21,
+        "context_recall": 21
+      },
+      "tokens": {
+        "zai-glm-5-3": {
+          "input_tokens": 320154,
+          "output_tokens": 538005,
+          "total_tokens": 858159
+        }
+      }
+    },
+    "mistral-large-2512": {
+      "date": "2026-12-04T16:10:38",
+      "git": "354e771",
+      "ragas": {
+        "faithfulness": 0.725,
+        "answer_relevancy": 0.736,
+        "llm_context_precision_with_reference": 0.41,
+        "context_recall": 0.402
+      },
+      "ragas_n_scored": {
+        "faithfulness": 22,
+        "answer_relevancy": 22,
+        "llm_context_precision_with_reference": 20,
+        "context_recall": 22
+      },
+      "tokens": {
+        "mistral-large-2512": {
+          "input_tokens": 334843,
+          "output_tokens": 43024,
+          "total_tokens": 377867
+        }
+      }
+    }
   }
 }
