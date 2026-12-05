@@ -31,7 +31,12 @@ from ragas.metrics import (
 )
 
 from app.data.preprocessing import preprocess
-from app.rag.chain import DEFAULT_DATE_IN_PROMPT, RagAnswer, answer_question
+from app.rag.chain import (
+    DEFAULT_DATE_IN_PROMPT,
+    DEFAULT_PROMPT_VERSION,
+    RagAnswer,
+    answer_question,
+)
 from app.vectorstore.build import build_index, chunk_documents, to_documents
 
 # Snapshot figé des données Open Agenda (Grand Est, événements à venir à cette date) sur
@@ -112,13 +117,21 @@ def collect_answers(
     llm: BaseChatModel,
     today: date | None = None,
     date_in_prompt: bool = DEFAULT_DATE_IN_PROMPT,
+    prompt_version: str = DEFAULT_PROMPT_VERSION,
 ) -> list[RagAnswer]:
     """Rejouer chaque question sur le VRAI pipeline RAG (pas de raccourci). Les réponses
     servent à la fois à Ragas et au contrôle sans juge : une seule génération par question.
 
     `today` : date de référence des questions (« demain »…) = date du snapshot du jeu évalué."""
     return [
-        answer_question(vectorstore, llm, pair["question"], today=today, date_in_prompt=date_in_prompt)
+        answer_question(
+            vectorstore,
+            llm,
+            pair["question"],
+            today=today,
+            date_in_prompt=date_in_prompt,
+            prompt_version=prompt_version,
+        )
         for pair in qa_pairs
     ]
 

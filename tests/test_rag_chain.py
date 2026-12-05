@@ -278,3 +278,26 @@ def test_message_text_keeps_only_user_facing_text():
     blocks = [{"type": "thinking", "thinking": "..."}, {"type": "text", "text": "Voici."}]
     assert message_text(blocks) == "Voici."
     assert message_text("Voici.") == "Voici."
+
+
+def test_prompt_versions():
+    from app.rag.chain import DEFAULT_PROMPT_VERSION, SYSTEM_PROMPTS, build_prompt
+
+    # La consigne v1 reste celle mesurée en v1 et en phase 1.
+    assert SYSTEM_PROMPTS["v1"] == SYSTEM_PROMPT
+    assert "aucune alternative" in SYSTEM_PROMPTS["refus-net"]
+    assert "sans en omettre" not in SYSTEM_PROMPTS["refus-net"]
+    assert "sans en omettre" in SYSTEM_PROMPTS["refus-net-exhaustif"]
+    assert DEFAULT_PROMPT_VERSION in SYSTEM_PROMPTS
+    for version, text in SYSTEM_PROMPTS.items():
+        messages = build_prompt(version).format_messages(context="X", question="Y")
+        assert messages[0].content == text  # pas d'accolade égarée
+
+
+def test_answer_question_uses_the_requested_prompt_version(dated_vectorstore):
+    llm = RecordingLLM()
+    answer_question(
+        dated_vectorstore, llm, "Quoi à Metz demain ?", today=date(2026, 12, 4),
+        prompt_version="refus-net",
+    )
+    assert "aucune alternative" in llm.messages[0].content
