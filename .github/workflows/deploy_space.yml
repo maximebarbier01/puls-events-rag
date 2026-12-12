@@ -1,0 +1,45 @@
+name: Déploiement de la démo (Hugging Face Space)
+
+# Phase 4 (démo publique). Publie l'API et sa page web sur un Space Hugging Face (SDK Docker).
+# Ne pousse QUE ce qui sert à construire l'image (Dockerfile, dépendances, app/) : ni les
+# données d'évaluation, ni les archives eval/runs, ni les scripts.
+#
+# Configuration (côté GitHub, Settings > Secrets and variables > Actions) :
+# - secret HF_TOKEN : jeton Hugging Face avec droit d'écriture sur le Space ;
+# - variable HF_SPACE : identifiant du Space, de la forme « utilisateur/nom ».
+# Côté Space (Settings > Variables and secrets) : secret MISTRAL_API_KEY, variables
+# REFRESH_INTERVAL_HOURS (24 conseillé), DEMO_MAX_PER_IP_PER_HOUR, DEMO_MAX_PER_DAY.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      - name: Préparer le contenu du Space
+        run: |
+          mkdir space
+          cp -r Dockerfile .dockerignore pyproject.toml poetry.lock app space/
+          cp deploy/huggingface/README.md space/README.md
+          find space -name "__pycache__" -type d -prune -exec rm -rf {} +
+
+      - name: Pousser vers le Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          test -n "$HF_TOKEN" && test -n "$HF_SPACE" || { echo "HF_TOKEN ou HF_SPACE manquant"; exit 1; }
+          cd space
+          git init -b main
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -m "Déploiement depuis ${GITHUB_SHA::7}"
+          git push --force "https://user:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" main

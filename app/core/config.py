@@ -35,3 +35,31 @@ def get_rebuild_token() -> str | None:
     refuser toute requête (fail-closed) plutôt que d'être ouvert par défaut.
     """
     return os.environ.get("REBUILD_TOKEN")
+
+
+# --- Démo publique (v2, phase 4) : limites d'usage et rafraîchissement du corpus.
+# Valeurs par défaut prudentes ; ajustables par variables d'environnement (secrets du Space).
+QUESTION_MAX_LENGTH = 300
+
+
+def _int_env(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
+def get_max_questions_per_ip_per_hour() -> int:
+    """Questions autorisées par adresse IP et par heure glissante (0 = pas de limite)."""
+    return _int_env("DEMO_MAX_PER_IP_PER_HOUR", 20)
+
+
+def get_max_questions_per_day() -> int:
+    """Questions autorisées par jour, tous visiteurs confondus (0 = pas de limite).
+    Garde-fou de coût : chaque question est un appel payant à l'API Mistral."""
+    return _int_env("DEMO_MAX_PER_DAY", 300)
+
+
+def get_refresh_interval_hours() -> int:
+    """Intervalle de rafraîchissement automatique du corpus (0 = désactivé, défaut local)."""
+    return _int_env("REFRESH_INTERVAL_HOURS", 0)

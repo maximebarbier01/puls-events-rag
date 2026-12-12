@@ -22,6 +22,7 @@ Mission réalisée pour Puls-Events dans le cadre du projet OpenClassrooms
 - [Utiliser l'API](#utiliser-lapi)
 - [Évaluation (Ragas)](#évaluation-ragas)
 - [Déploiement local avec Docker](#déploiement-local-avec-docker)
+- [Démo publique (Hugging Face Spaces)](#démo-publique-hugging-face-spaces)
 
 ## Objectifs
 
@@ -254,6 +255,33 @@ conteneur écrit directement sur ces dossiers côté hôte.
 ```bash
 docker compose down
 ```
+
+## Démo publique (Hugging Face Spaces)
+
+v2, phase 4 : l'API et une page web (`/`, fichier `app/static/index.html`) sont publiées sur un
+Space Hugging Face (SDK Docker), à partir de la même image que ci-dessus.
+
+- **Corpus autonome** : sans index sur disque, l'application le construit au démarrage
+  (Open Agenda → nettoyage → FAISS, `app/core/refresh.py`), puis le rafraîchit toutes les
+  `REFRESH_INTERVAL_HOURS` heures. En cas d'échec, l'index précédent reste en service.
+- **Limites d'usage** (`app/api/limits.py`) : `DEMO_MAX_PER_IP_PER_HOUR` questions par adresse
+  IP et par heure (20 par défaut), `DEMO_MAX_PER_DAY` au total par jour (300 par défaut),
+  questions de 300 caractères au plus ; réponse 429 au-delà.
+- **Mentions** sur la page : échange avec une IA (AI Act, article 50), source et licence des
+  données (OpenAgenda, Licence Ouverte v1.0), vie privée (questions non conservées, IP gardée
+  en mémoire une heure au plus, pas de journal d'accès : `--no-access-log`).
+
+Tester l'image comme sur l'hébergeur (sans les volumes de données) :
+
+```bash
+docker build -t puls-events-demo .
+docker run --rm --env-file .env -e REFRESH_INTERVAL_HOURS=24 -p 8000:8000 puls-events-demo
+```
+
+Déploiement : workflow `.github/workflows/deploy_space.yml` (manuel, ou à chaque push sur
+`main`). Il ne pousse vers le Space que `Dockerfile`, `.dockerignore`, `pyproject.toml`,
+`poetry.lock`, `app/` et le README du Space (`deploy/huggingface/README.md`). Configuration :
+secret GitHub `HF_TOKEN`, variable GitHub `HF_SPACE` ; secret du Space `MISTRAL_API_KEY`.
 
 ## Avancement
 
