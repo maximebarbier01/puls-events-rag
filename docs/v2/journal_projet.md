@@ -21,7 +21,7 @@ note dans la colonne « Réel » et s'explique dans le registre des décisions.
 | 2. Sur-refus | Consigne de refus / filtrage du contexte | code + mesure A/B | à fixer | à fixer | 05/12 | 05/12 | terminé, adopté (D17) |
 | 3. Classement dans une ville | Reranker ou embedding plus fort | code + mesure + coût | à fixer | à fixer | | | **coupée** (Could, D18) : problèmes renvoyés aux perspectives |
 | 4. Démo publique | Déploiement + reconstruction régulière de l'index | URL publique | à fixer | à fixer | 05/12 | 17/12 | terminé : https://puls-events.streamlit.app/ (D20, D21, D22) ; vérifiée en ligne le 17/12 |
-| Release 2.0.0 | Version 2.0.0, exports `requirements*.txt`, README, merge dans `main` (publication quotidienne de l'index activée) | tag `v2.0.0` | après la phase 4 | — | 17/12 | | en cours |
+| Release 2.0.0 | Version 2.0.0, exports `requirements*.txt`, README, merge dans `main` (publication quotidienne de l'index activée) | tag `v2.0.0` | après la phase 4 | — | 17/12 | 17/12 | terminé (PR #23) ; correctif 2.0.1 : le workflow de l'index ne trouvait pas le paquet `app` (`PYTHONPATH` manquant), reproduit puis corrigé en environnement neuf |
 | 5. Rapport | Template OC, 7 sections | rapport PDF + lien portfolio | à fixer | à fixer | | | à faire |
 
 ## 2. Temps passé

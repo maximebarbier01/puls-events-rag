@@ -38,7 +38,11 @@ jobs:
       - name: Installation des dépendances
         run: pip install -r demo/requirements.txt
 
+      # Le paquet `app` n'est pas installé (pas de Poetry ici) : on le rend importable depuis la
+      # racine du dépôt, comme le fait demo/streamlit_app.py pour Streamlit.
       - name: Construction de l'index
+        env:
+          PYTHONPATH: ${{ github.workspace }}
         run: python scripts/07-build_demo_index.py --out demo_release
 
       # Le manifeste est envoyé en dernier : tant qu'il n'est pas remplacé, la démo garde l'index
