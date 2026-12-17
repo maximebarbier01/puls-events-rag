@@ -60,6 +60,7 @@ def get_max_questions_per_day() -> int:
     return _int_env("DEMO_MAX_PER_DAY", 300)
 
 
-def get_refresh_interval_hours() -> int:
-    """Intervalle de rafraîchissement automatique du corpus (0 = désactivé, défaut local)."""
-    return _int_env("REFRESH_INTERVAL_HOURS", 0)
+def get_refresh_interval_hours(default: int = 0) -> int:
+    """Intervalle de rafraîchissement automatique du corpus (0 = désactivé). Défaut 0 pour l'API
+    en local, 24 pour la démo Streamlit."""
+    return _int_env("REFRESH_INTERVAL_HOURS", default)

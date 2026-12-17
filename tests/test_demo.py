@@ -7,12 +7,12 @@ from types import SimpleNamespace
 
 import pandas as pd
 import pytest
-from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from langchain_core.documents import Document
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
 from app.api.limits import UsageLimiter, client_ip
+from app.core.limits import UsageLimitExceeded
 from app.core.refresh import refresh_state
 from app.main import app
 from app.vectorstore.build import build_index
@@ -33,9 +33,8 @@ def test_limit_per_ip_over_a_sliding_hour():
     limiter = UsageLimiter(per_ip_per_hour=2, per_day=0, clock=clock)
     limiter.check("1.1.1.1")
     limiter.check("1.1.1.1")
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(UsageLimitExceeded, match="une heure"):
         limiter.check("1.1.1.1")
-    assert error.value.status_code == 429
     limiter.check("2.2.2.2")  # une autre adresse n'est pas bloquée
     clock.now += 3601
     limiter.check("1.1.1.1")  # une heure plus tard, de nouveau autorisée
@@ -46,7 +45,7 @@ def test_daily_cap_for_all_visitors_resets_the_next_day():
     limiter = UsageLimiter(per_ip_per_hour=0, per_day=2, clock=clock)
     limiter.check("1.1.1.1")
     limiter.check("2.2.2.2")
-    with pytest.raises(HTTPException):
+    with pytest.raises(UsageLimitExceeded):
         limiter.check("3.3.3.3")
     clock.now += 24 * 3600
     limiter.check("3.3.3.3")
