@@ -262,9 +262,14 @@ docker compose down
 v2, phase 4 : une page Streamlit (`demo/streamlit_app.py`) appelle **la même chaîne RAG** que
 l'API et que l'évaluation (`answer_question()`, consigne, modèle et recherche par défaut).
 
-- **Corpus autonome** : construit au démarrage (Open Agenda → nettoyage → FAISS,
-  `app/core/refresh.py`), puis rafraîchi toutes les `REFRESH_INTERVAL_HOURS` heures (24 par
-  défaut pour la démo). En cas d'échec, l'index précédent reste en service.
+- **Index préconstruit** (D21) : le workflow `.github/workflows/demo_index.yml` construit chaque
+  jour l'index (Open Agenda → nettoyage → MiniLM → FAISS, `scripts/07-build_demo_index.py`) et le
+  publie dans la release GitHub `demo-index` (`index.faiss`, `index.pkl`, `manifest.json` avec
+  empreintes sha256). La démo le télécharge au démarrage, puis vérifie toutes les
+  `REFRESH_INTERVAL_HOURS` heures (6 par défaut) si un index plus récent existe
+  (`app/core/demo_index.py`). Si la release est inaccessible au démarrage, le corpus est
+  construit sur place (`app/core/refresh.py`, plus lent). En cas d'échec, l'index en service
+  reste.
 - **Limites d'usage** (`app/core/limits.py`, partagé avec l'API) : `DEMO_MAX_PER_IP_PER_HOUR`
   questions par visiteur et par heure (20 par défaut), `DEMO_MAX_PER_DAY` au total par jour
   (300 par défaut), questions de 300 caractères au plus.
@@ -284,6 +289,16 @@ Déploiement sur [Streamlit Community Cloud](https://share.streamlit.io) : fichi
 `demo/requirements.txt` (torch en version CPU). Secrets à renseigner dans l'application :
 `MISTRAL_API_KEY` (obligatoire) et, si besoin, `REFRESH_INTERVAL_HOURS`,
 `DEMO_MAX_PER_IP_PER_HOUR`, `DEMO_MAX_PER_DAY`.
+
+Publier l'index à la main (première fois, ou si le workflow planifié n'a pas tourné : les
+déclenchements planifiés ne concernent que la branche `main`) :
+
+```bash
+poetry run python scripts/07-build_demo_index.py --out index/demo_release
+gh release create demo-index --prerelease --title "Index de la démo (mis à jour chaque jour)" --notes "Index FAISS de la démo publique."
+gh release upload demo-index index/demo_release/index.faiss index/demo_release/index.pkl --clobber
+gh release upload demo-index index/demo_release/manifest.json --clobber
+```
 
 L'API FastAPI garde sa propre page web (`/`, `app/static/index.html`) et les mêmes limites
 (réponse 429) ; elle se teste comme sur un hébergeur, sans les volumes de données :

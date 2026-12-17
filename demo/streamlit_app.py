@@ -5,8 +5,10 @@ Même système que celui mesuré par l'évaluation : `answer_question()` (app/ra
 consigne, le modèle et la recherche par défaut. Seule l'interface change par rapport à l'API.
 
 Réutilise :
-- app/core/refresh.py : corpus « à venir uniquement » construit au démarrage, puis rafraîchi
-  toutes les `REFRESH_INTERVAL_HOURS` heures (24 par défaut ici) ;
+- app/core/demo_index.py : index préconstruit chaque jour par GitHub Actions et publié dans la
+  release `demo-index` (D21) ; téléchargé au démarrage, puis toutes les `REFRESH_INTERVAL_HOURS`
+  heures (6 par défaut ici) on regarde si un index plus récent est publié. Si la release est
+  inaccessible au démarrage, le corpus est construit sur place (app/core/refresh.py, plus lent) ;
 - app/core/limits.py : limites d'usage par visiteur et par jour (coût maîtrisé).
 
 Lancement local :
@@ -14,7 +16,8 @@ Lancement local :
     poetry run streamlit run demo/streamlit_app.py
 
 Configuration (secrets Streamlit, ou variables d'environnement / .env en local) :
-MISTRAL_API_KEY (obligatoire), REFRESH_INTERVAL_HOURS, DEMO_MAX_PER_IP_PER_HOUR, DEMO_MAX_PER_DAY.
+MISTRAL_API_KEY (obligatoire), REFRESH_INTERVAL_HOURS, DEMO_MAX_PER_IP_PER_HOUR, DEMO_MAX_PER_DAY,
+DEMO_INDEX_URL (adresse de la release, rarement utile).
 Les clés de premier niveau des secrets Streamlit sont aussi exposées en variables d'environnement.
 """
 
@@ -35,9 +38,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.core.config import (  # noqa: E402
     QUESTION_MAX_LENGTH,
+    get_demo_index_url,
     get_refresh_interval_hours,
     load_env,
 )
+from app.core.demo_index import refresh_from_release  # noqa: E402
 from app.core.limits import UsageLimitExceeded, build_limiter  # noqa: E402
 from app.core.refresh import refresh_state, start_periodic_refresh  # noqa: E402
 from app.rag.chain import answer_question, get_llm  # noqa: E402
@@ -46,7 +51,7 @@ from app.vectorstore.build import get_embeddings  # noqa: E402
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-DEFAULT_REFRESH_HOURS = 24
+DEFAULT_REFRESH_HOURS = 6
 EXAMPLES = [
     "Que faire à Nancy ce week-end ?",
     "Quelles expositions à Metz la semaine prochaine ?",
@@ -56,10 +61,10 @@ DATA_URL = "https://public.opendatasoft.com/explore/dataset/evenements-publics-o
 LICENCE_URL = "https://www.etalab.gouv.fr/wp-content/uploads/2014/05/Licence_Ouverte.pdf"
 
 
-@st.cache_resource(show_spinner="Préparation de l'assistant : récupération des événements…")
+@st.cache_resource(show_spinner="Préparation de l'assistant : chargement des événements…")
 def load_demo_state() -> SimpleNamespace:
     """Charger une seule fois par processus (partagé entre tous les visiteurs) : modèle
-    d'embedding, client Mistral, limites d'usage et corpus construit à neuf.
+    d'embedding, client Mistral, limites d'usage et index publié (D21).
 
     Les fichiers vont dans un dossier temporaire : le disque de l'hébergeur est éphémère, et en
     local on ne touche pas à l'index de travail (index/events_faiss)."""
@@ -74,12 +79,20 @@ def load_demo_state() -> SimpleNamespace:
         limiter=build_limiter(),
         vectorstore=None,
         corpus_refreshed_at=None,
+        manifest=None,
     )
-    if not refresh_state(state):
-        raise RuntimeError("Construction du corpus impossible (Open Agenda indisponible ?).")
+    index_url = get_demo_index_url()
+
+    def refresh(current) -> bool:
+        return refresh_from_release(current, index_url)
+
+    if not refresh(state):
+        logger.warning("Index publié indisponible : construction du corpus sur place.")
+        if not refresh_state(state):
+            raise RuntimeError("Aucun index disponible (release et Open Agenda inaccessibles).")
     interval = get_refresh_interval_hours(default=DEFAULT_REFRESH_HOURS)
     if interval > 0:
-        start_periodic_refresh(state, interval)
+        start_periodic_refresh(state, interval, refresh=refresh)
     return state
 
 

@@ -64,3 +64,14 @@ def get_refresh_interval_hours(default: int = 0) -> int:
     """Intervalle de rafraîchissement automatique du corpus (0 = désactivé). Défaut 0 pour l'API
     en local, 24 pour la démo Streamlit."""
     return _int_env("REFRESH_INTERVAL_HOURS", default)
+
+
+# Index préconstruit de la démo (D21) : publié chaque jour par .github/workflows/demo_index.yml.
+DEFAULT_DEMO_INDEX_URL = (
+    "https://github.com/maximebarbier01/puls-events-rag/releases/download/demo-index"
+)
+
+
+def get_demo_index_url() -> str:
+    """Adresse des fichiers de l'index publié (release GitHub `demo-index`)."""
+    return os.environ.get("DEMO_INDEX_URL", DEFAULT_DEMO_INDEX_URL)

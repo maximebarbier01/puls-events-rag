@@ -69,14 +69,18 @@ def refresh_state(state, fetch: Callable[[], pd.DataFrame] = fetch_upcoming_even
     return True
 
 
-def start_periodic_refresh(state, interval_hours: int) -> threading.Event:
+def start_periodic_refresh(
+    state, interval_hours: float, refresh: Callable[[object], bool] | None = None
+) -> threading.Event:
     """Lancer le rafraîchissement périodique dans un thread démon. Retourne l'événement
-    qui l'arrête (posé à l'arrêt de l'application)."""
+    qui l'arrête (posé à l'arrêt de l'application). `refresh` : reconstruction locale par défaut
+    (API) ; la démo Streamlit passe le téléchargement de l'index publié (app/core/demo_index.py)."""
     stop = threading.Event()
+    refresh = refresh or refresh_state
 
     def loop() -> None:
         while not stop.wait(interval_hours * 3600):
-            refresh_state(state)
+            refresh(state)
 
     threading.Thread(target=loop, name="corpus-refresh", daemon=True).start()
     return stop

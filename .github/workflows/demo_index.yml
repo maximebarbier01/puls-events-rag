@@ -1,0 +1,54 @@
+name: Index de la démo
+
+# Construit chaque jour l'index de la démo publique (corpus « à venir » du Grand Est) et le publie
+# dans la release GitHub `demo-index` (D21). La démo Streamlit le télécharge au lieu de calculer
+# les embeddings elle-même, ce qui faisait brider son processeur sur l'hébergeur gratuit.
+#
+# Aucun secret ni appel payant : Open Agenda est public et MiniLM tourne sur le runner.
+# Rappel GitHub : les déclenchements planifiés et manuels ne concernent que les workflows présents
+# sur la branche par défaut (main).
+on:
+  schedule:
+    - cron: "30 3 * * *"  # 3 h 30 UTC, chaque jour
+  workflow_dispatch:
+
+permissions:
+  contents: write  # créer / mettre à jour la release demo-index
+
+concurrency:
+  group: demo-index
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      - name: Configuration de Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: demo/requirements.txt
+
+      # Mêmes dépendances que la démo (torch CPU) : l'index est construit avec les mêmes versions.
+      - name: Installation des dépendances
+        run: pip install -r demo/requirements.txt
+
+      - name: Construction de l'index
+        run: python scripts/07-build_demo_index.py --out demo_release
+
+      # Le manifeste est envoyé en dernier : tant qu'il n'est pas remplacé, la démo garde l'index
+      # précédent (les empreintes sha256 ne correspondent pas aux nouveaux fichiers).
+      - name: Publication dans la release demo-index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view demo-index >/dev/null 2>&1 || gh release create demo-index \
+            --prerelease --title "Index de la démo (mis à jour chaque jour)" \
+            --notes "Index FAISS publié automatiquement par le workflow « Index de la démo »."
+          gh release upload demo-index demo_release/index.faiss demo_release/index.pkl --clobber
+          gh release upload demo-index demo_release/manifest.json --clobber
