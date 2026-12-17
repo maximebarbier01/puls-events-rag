@@ -46,6 +46,12 @@ RUN useradd --create-home --uid 1000 appuser
 RUN mkdir -p /home/appuser/.cache/huggingface \
     && chown -R appuser:appuser /home/appuser/.cache
 
+# Dossiers des données et de l'index, accessibles en écriture : en local ils sont remplacés
+# par les volumes de docker-compose ; sur l'hébergeur de la démo (phase 4), l'application y
+# construit elle-même le corpus au démarrage puis le rafraîchit (app/core/refresh.py).
+RUN mkdir -p /app/data/raw /app/data/interim /app/index \
+    && chown -R appuser:appuser /app/data /app/index
+
 COPY --from=builder /app/.venv /app/.venv
 COPY --from=builder /app/app ./app
 COPY README.md ./
@@ -57,4 +63,6 @@ USER appuser
 
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# --no-access-log : pas de journal des requêtes (il contiendrait l'adresse IP de chaque
+# visiteur), conformément à la mention vie privée de la démo (phase 4, RGPD).
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

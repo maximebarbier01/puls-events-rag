@@ -6,12 +6,22 @@ Lancement local :
 Documentation Swagger générée automatiquement : http://localhost:8000/docs
 """
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+
+from app.api.limits import build_limiter
 from app.api.routes import router
-from app.core.config import INDEX_PATH, INTERIM_DATA_PATH, RAW_DATA_PATH, load_env
+from app.core.config import (
+    INDEX_PATH,
+    INTERIM_DATA_PATH,
+    RAW_DATA_PATH,
+    get_refresh_interval_hours,
+    load_env,
+)
+from app.core.refresh import refresh_state, start_periodic_refresh
 from app.rag.chain import get_llm
 from app.vectorstore.build import get_embeddings, load_index
 
@@ -35,10 +45,23 @@ async def lifespan(app: FastAPI):
     app.state.index_path = INDEX_PATH
 
     app.state.embeddings = get_embeddings()
-    app.state.vectorstore = load_index(INDEX_PATH, app.state.embeddings)
     app.state.llm = get_llm()
+    app.state.limiter = build_limiter()
+    app.state.corpus_refreshed_at = None
+
+    # Démo publique (phase 4) : sans index sur disque (premier démarrage sur l'hébergeur), on
+    # construit le corpus avant de servir ; ensuite, rafraîchissement périodique si configuré.
+    if (INDEX_PATH / "index.faiss").exists():
+        app.state.vectorstore = load_index(INDEX_PATH, app.state.embeddings)
+    elif not refresh_state(app.state):
+        raise RuntimeError("Aucun index sur disque et construction du corpus impossible.")
+    interval = get_refresh_interval_hours()
+    stop_refresh = start_periodic_refresh(app.state, interval) if interval > 0 else None
 
     yield
+
+    if stop_refresh is not None:
+        stop_refresh.set()
 
     # Rien à nettoyer explicitement à l'arrêt (pas de connexion réseau/DB à fermer).
 
@@ -52,5 +75,7 @@ app = FastAPI(
     version="0.1.1",
     lifespan=lifespan,
 )
+
+logging.basicConfig(level=logging.INFO)
 
 app.include_router(router)

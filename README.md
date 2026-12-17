@@ -22,6 +22,7 @@ Mission réalisée pour Puls-Events dans le cadre du projet OpenClassrooms
 - [Utiliser l'API](#utiliser-lapi)
 - [Évaluation (Ragas)](#évaluation-ragas)
 - [Déploiement local avec Docker](#déploiement-local-avec-docker)
+- [Démo publique (Streamlit Community Cloud)](#démo-publique-streamlit-community-cloud)
 
 ## Objectifs
 
@@ -62,6 +63,7 @@ puls-events-rag/
 │   ├── data/             # récupération + nettoyage Open Agenda
 │   ├── vectorstore/      # construction / chargement de l'index FAISS
 │   └── rag/              # chaîne LangChain (retrieval + génération)
+├── demo/                 # démo publique Streamlit (streamlit_app.py, requirements.txt)
 ├── scripts/              # scripts exécutables numérotés (00-fetch, 01-preprocess, 02-build_index...)
 ├── tests/                # tests unitaires et fonctionnels
 ├── data/
@@ -253,6 +255,42 @@ conteneur écrit directement sur ces dossiers côté hôte.
 
 ```bash
 docker compose down
+```
+
+## Démo publique (Streamlit Community Cloud)
+
+v2, phase 4 : une page Streamlit (`demo/streamlit_app.py`) appelle **la même chaîne RAG** que
+l'API et que l'évaluation (`answer_question()`, consigne, modèle et recherche par défaut).
+
+- **Corpus autonome** : construit au démarrage (Open Agenda → nettoyage → FAISS,
+  `app/core/refresh.py`), puis rafraîchi toutes les `REFRESH_INTERVAL_HOURS` heures (24 par
+  défaut pour la démo). En cas d'échec, l'index précédent reste en service.
+- **Limites d'usage** (`app/core/limits.py`, partagé avec l'API) : `DEMO_MAX_PER_IP_PER_HOUR`
+  questions par visiteur et par heure (20 par défaut), `DEMO_MAX_PER_DAY` au total par jour
+  (300 par défaut), questions de 300 caractères au plus.
+- **Mentions** : échange avec une IA (AI Act, article 50), source et licence des données
+  (OpenAgenda, Licence Ouverte v1.0), vie privée (questions non conservées ni journalisées,
+  adresse IP gardée en mémoire une heure au plus).
+
+Lancer la démo en local :
+
+```bash
+poetry install --with demo
+poetry run streamlit run demo/streamlit_app.py
+```
+
+Déploiement sur [Streamlit Community Cloud](https://share.streamlit.io) : fichier principal
+`demo/streamlit_app.py`, **Python 3.11** (Advanced settings), dépendances lues dans
+`demo/requirements.txt` (torch en version CPU). Secrets à renseigner dans l'application :
+`MISTRAL_API_KEY` (obligatoire) et, si besoin, `REFRESH_INTERVAL_HOURS`,
+`DEMO_MAX_PER_IP_PER_HOUR`, `DEMO_MAX_PER_DAY`.
+
+L'API FastAPI garde sa propre page web (`/`, `app/static/index.html`) et les mêmes limites
+(réponse 429) ; elle se teste comme sur un hébergeur, sans les volumes de données :
+
+```bash
+docker build -t puls-events-demo .
+docker run --rm --env-file .env -e REFRESH_INTERVAL_HOURS=24 -p 8000:8000 puls-events-demo
 ```
 
 ## Avancement
