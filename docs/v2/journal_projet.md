@@ -20,7 +20,8 @@ note dans la colonne « Réel » et s'explique dans le registre des décisions.
 | 1 bis. Choix du générateur | Juge Ragas figé, baseline rejugée, comparaison de 4 modèles (dont un tiers) sur la chaîne v2 | mesure + coût + latence | après la phase 1 | à fixer | 04/12 | 04/12 | terminé : `mistral-small` conservé (D15) |
 | 2. Sur-refus | Consigne de refus / filtrage du contexte | code + mesure A/B | à fixer | à fixer | 05/12 | 05/12 | terminé, adopté (D17) |
 | 3. Classement dans une ville | Reranker ou embedding plus fort | code + mesure + coût | à fixer | à fixer | | | **coupée** (Could, D18) : problèmes renvoyés aux perspectives |
-| 4. Démo publique | Déploiement + reconstruction régulière de l'index | URL publique | à fixer | à fixer | 05/12 | | en cours : démo en ligne et vérifiée le 17/12 (https://puls-events.streamlit.app/, index publié chargé au démarrage, question « Que faire à Nancy ce week-end ? » traitée) ; reste : PR vers develop, décision sur les billetteries, publication automatique après la release 2.0.0 |
+| 4. Démo publique | Déploiement + reconstruction régulière de l'index | URL publique | à fixer | à fixer | 05/12 | 17/12 | terminé : https://puls-events.streamlit.app/ (D20, D21, D22) ; vérifiée en ligne le 17/12 |
+| Release 2.0.0 | Version 2.0.0, exports `requirements*.txt`, README, merge dans `main` (publication quotidienne de l'index activée) | tag `v2.0.0` | après la phase 4 | — | 17/12 | | en cours |
 | 5. Rapport | Template OC, 7 sections | rapport PDF + lien portfolio | à fixer | à fixer | | | à faire |
 
 ## 2. Temps passé

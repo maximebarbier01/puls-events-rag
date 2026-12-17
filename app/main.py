@@ -72,7 +72,7 @@ app = FastAPI(
         "API exposant le système RAG (LangChain + FAISS + Mistral) "
         "de recommandation d'événements culturels à venir dans le Grand Est."
     ),
-    version="0.1.1",
+    version="2.0.0",
     lifespan=lifespan,
 )
 

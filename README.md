@@ -7,7 +7,15 @@ orchestré avec un framework (LangChain). Les événements proviennent de l'API
 [Open Agenda](https://data.opendatasoft.com/api/explore/v2.1/console).
 
 Mission réalisée pour Puls-Events dans le cadre du projet OpenClassrooms
-"Concevez et déployez un système RAG".
+"Concevez et déployez un système RAG" (v1.0.0), puis prolongée en **v2.0.0** comme projet
+personnel du portfolio (scénario fictif assumé) :
+
+- **Démo publique** : <https://puls-events.streamlit.app/>
+- Questions datées (« ce week-end », « demain »…) : filtre ville + période, date du jour dans
+  la consigne ; refus net quand rien ne correspond.
+- Mesures sur un jeu de test figé de 30 questions, baseline v1 remesurée avant toute
+  amélioration ; décisions, coûts et mesures dans [docs/v2/journal_projet.md](docs/v2/journal_projet.md),
+  besoins dans [docs/v2/besoins.md](docs/v2/besoins.md).
 
 ## Table des matières
 
@@ -51,7 +59,8 @@ Mission réalisée pour Puls-Events dans le cadre du projet OpenClassrooms
   il **périme chaque jour** : reconstruisez-le (commandes ci-dessous, sans clé API) avant
   toute démonstration.
 - **Recherche** : les 10 chunks les plus proches (`k=10`), restreints à la ville citée dans la
-  question quand il y en a une (`detect_city` dans [app/rag/chain.py](app/rag/chain.py)).
+  question quand il y en a une (`detect_city` dans [app/rag/chain.py](app/rag/chain.py)) et, en
+  v2, à la période demandée (`extract_period` dans [app/rag/dates.py](app/rag/dates.py)).
 
 ## Structure du projet
 
@@ -317,3 +326,13 @@ docker run --rm --env-file .env -e REFRESH_INTERVAL_HOURS=24 -p 8000:8000 puls-e
 - [x] Étape 5 — API REST (FastAPI, `/ask`, `/rebuild` protégé, Swagger, `tests/api_test.py`)
 - [x] Évaluation Ragas (jeu de test annoté + `scripts/04-evaluate_rag.py` + CI GitHub Actions)
 - [x] Étape 6 — Conteneurisation Docker (build + run testés bout en bout : `/docs`, `/ask`, `/rebuild`) ; présentation PowerPoint à faire séparément
+
+v2 (projet personnel, détail dans [docs/v2/journal_projet.md](docs/v2/journal_projet.md)) :
+
+- [x] Phase 0 — Cadrage : besoins, jeu de test figé de 30 questions, baseline v1 remesurée, seuils
+- [x] Phase 1 — Filtre temporel (ville + période, date du jour dans la consigne)
+- [x] Phase 1 bis — Choix du générateur (juge Ragas figé ; `mistral-small-2603` conservé)
+- [x] Phase 2 — Sur-refus (consigne `refus-net-2`)
+- [ ] Phase 3 — Classement dans une ville (coupée, renvoyée aux perspectives)
+- [x] Phase 4 — Démo publique Streamlit, index préconstruit chaque jour
+- [ ] Phase 5 — Rapport de conduite de projet
