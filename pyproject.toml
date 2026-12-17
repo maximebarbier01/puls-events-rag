@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "puls-events-rag"
-version = "0.1.0"
+version = "2.0.0"
 description = "POC d'assistant RAG (LangChain + Mistral + FAISS) pour recommander des événements culturels à partir des données Open Agenda."
 authors = ["Maxime <maximebarbier57@gmail.com>"]
 readme = "README.md"
@@ -49,6 +49,10 @@ tiktoken = "^0.14.0"
 verovio = "^6.3.0"
 openai-whisper = "^20250625"
 accelerate = "^1.15.0"
+
+
+[tool.poetry.group.demo.dependencies]
+streamlit = "^1.68"
 
 [build-system]
 requires = ["poetry-core"]

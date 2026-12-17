@@ -1,0 +1,22 @@
+# Dépendances de la démo Streamlit Community Cloud (lu à côté du script, avant celui de la racine).
+# Python 3.11 à choisir dans « Advanced settings » au déploiement (la roue torch ci-dessous est cp311).
+# Versions alignées sur poetry.lock ; torch en version CPU (environ 200 Mo au lieu de plusieurs Go
+# de bibliothèques CUDA inutiles sans GPU).
+torch @ https://download.pytorch.org/whl/cpu/torch-2.14.0%2Bcpu-cp311-cp311-manylinux_2_28_x86_64.whl
+sentence-transformers==3.4.1
+transformers==4.57.6
+huggingface-hub==0.36.2
+langchain==0.3.30
+langchain-core==0.3.86
+langchain-community==0.3.31
+langchain-huggingface==0.1.2
+langchain-mistralai==0.2.12
+langchain-text-splitters==0.3.11
+faiss-cpu==1.15.1
+numpy==2.4.6
+pandas==2.3.3
+pyarrow==25.0.1
+requests==2.34.2
+beautifulsoup4==4.15.0
+python-dotenv==1.2.3
+streamlit==1.68.0

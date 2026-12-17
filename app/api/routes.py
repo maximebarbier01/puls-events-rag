@@ -9,9 +9,11 @@ on réutilise app.rag.chain et app.vectorstore.build, comme demandé par le suje
 import logging
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.responses import FileResponse
 from langchain_core.language_models import BaseChatModel
 from langchain_core.vectorstores import VectorStore
 
+from app.api.limits import enforce_usage_limits
 from app.api.schemas import (
     AskRequest,
     AskResponse,
@@ -20,7 +22,7 @@ from app.api.schemas import (
     RebuildResponse,
     SourceItem,
 )
-from app.core.config import get_rebuild_token
+from app.core.config import PROJECT_ROOT, get_rebuild_token
 from app.data.preprocessing import preprocess
 from app.rag.chain import DEFAULT_K, DEFAULT_MODEL, answer_question
 from app.vectorstore.build import (
@@ -32,6 +34,8 @@ from app.vectorstore.build import (
 )
 
 logger = logging.getLogger(__name__)
+
+DEMO_PAGE = PROJECT_ROOT / "app" / "static" / "index.html"
 
 router = APIRouter()
 
@@ -75,6 +79,12 @@ def verify_rebuild_token(x_rebuild_token: str | None = Header(default=None)) -> 
         )
 
 
+@router.get("/", include_in_schema=False)
+def demo_page() -> FileResponse:
+    """Page de la démo publique (v2, phase 4) : formulaire, réponse, sources, mentions."""
+    return FileResponse(DEMO_PAGE, media_type="text/html")
+
+
 @router.get(
     "/health",
     response_model=HealthResponse,
@@ -107,7 +117,9 @@ def health(
         "aucun paramètre."
     ),
 )
-def metadata(vectorstore: VectorStore = Depends(get_vectorstore)) -> MetadataResponse:
+def metadata(
+    request: Request, vectorstore: VectorStore = Depends(get_vectorstore)
+) -> MetadataResponse:
     # vectorstore.index.ntotal reflète toujours l'état courant de l'index, y compris
     # après un /rebuild (pas besoin de le recalculer ni de le stocker à part).
     return MetadataResponse(
@@ -115,7 +127,13 @@ def metadata(vectorstore: VectorStore = Depends(get_vectorstore)) -> MetadataRes
         llm_model=DEFAULT_MODEL,
         nb_chunks_indexed=vectorstore.index.ntotal,
         default_top_k=DEFAULT_K,
+        corpus_refreshed_at=_refreshed_at(request),
     )
+
+
+def _refreshed_at(request: Request) -> str | None:
+    refreshed = getattr(request.app.state, "corpus_refreshed_at", None)
+    return refreshed.isoformat(timespec="seconds") if refreshed else None
 
 
 @router.post(
@@ -126,8 +144,10 @@ def metadata(vectorstore: VectorStore = Depends(get_vectorstore)) -> MetadataRes
         "Récupère les événements les plus pertinents dans l'index FAISS, puis "
         "demande à Mistral de générer une réponse en français à partir de ce "
         'contexte. Attend un corps JSON `{"question": "..."}` ; la question ne '
-        "peut pas être vide."
+        "peut pas être vide (300 caractères au plus). Limité par adresse IP et par jour "
+        "(réponse 429 au-delà)."
     ),
+    dependencies=[Depends(enforce_usage_limits)],
 )
 def ask(
     payload: AskRequest,
@@ -142,23 +162,28 @@ def ask(
     except Exception:
         # On ne renvoie jamais la trace brute au client (elle pourrait contenir des
         # détails internes) : on logge côté serveur et on renvoie un message générique.
-        logger.exception(
-            "Échec de la génération de réponse pour la question : %s", payload.question
-        )
+        # La question n'est pas journalisée : la démo ne conserve aucune question (RGPD).
+        logger.exception("Échec de la génération d'une réponse.")
         raise HTTPException(
             status_code=500,
             detail="Le système RAG n'a pas pu générer de réponse pour le moment.",
         )
 
-    sources = [
-        SourceItem(
-            title=doc.metadata.get("title_fr"),
-            dates=doc.metadata.get("daterange_fr"),
-            city=doc.metadata.get("location_city"),
-            url=doc.metadata.get("canonicalurl"),
+    # Un événement découpé en plusieurs extraits n'apparaît qu'une fois dans les sources.
+    sources, seen = [], set()
+    for doc in result.sources:
+        key = doc.metadata.get("uid") or doc.metadata.get("title_fr")
+        if key in seen:
+            continue
+        seen.add(key)
+        sources.append(
+            SourceItem(
+                title=doc.metadata.get("title_fr"),
+                dates=doc.metadata.get("daterange_fr"),
+                city=doc.metadata.get("location_city"),
+                url=doc.metadata.get("canonicalurl"),
+            )
         )
-        for doc in result.sources
-    ]
 
     return AskResponse(answer=result.answer, sources=sources)
 

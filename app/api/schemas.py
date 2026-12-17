@@ -7,6 +7,8 @@ Swagger (/docs) : chaque champ documenté ici apparaît dans l'interface interac
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.core.config import QUESTION_MAX_LENGTH
+
 
 class AskRequest(BaseModel):
     """Corps attendu par POST /ask."""
@@ -16,6 +18,7 @@ class AskRequest(BaseModel):
     question: str = Field(
         ...,
         min_length=1,
+        max_length=QUESTION_MAX_LENGTH,  # démo publique : borne le coût d'une requête
         description="Question posée par l'utilisateur, en français.",
         examples=["Quels concerts de musique à Strasbourg samedi 3 octobre 2026 ?"],
     )
@@ -90,4 +93,7 @@ class MetadataResponse(BaseModel):
     )
     default_top_k: int = Field(
         ..., description="Nombre de documents récupérés par défaut à chaque question."
+    )
+    corpus_refreshed_at: str | None = Field(
+        None, description="Dernier rafraîchissement automatique du corpus (UTC, ISO 8601)."
     )

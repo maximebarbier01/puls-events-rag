@@ -1,0 +1,345 @@
+[
+  {
+    "question": "Quels spectacles à Rambervillers demain ?",
+    "category": "date_relative",
+    "need": "B1",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les spectacles à Rambervillers demain (samedi 5 décembre 2026) :\n- Spectacle \"En attendant Noël\" — 2 et 5 décembre — Chapelle des Arts, Rambervillers",
+    "n_expected_events": 1,
+    "expected_uids": [
+      "34694548"
+    ]
+  },
+  {
+    "question": "Que faire à Mulhouse demain ?",
+    "category": "date_relative",
+    "need": "B1",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les événements à Mulhouse demain (samedi 5 décembre 2026) :\n- Visite guidée : MUSEUM Dan GERBO Contemporary Art à Mulhouse, France — 10 juillet 2023 - 22 décembre 2030 — MUSEUM Dan GERBO, Mulhouse\n- Exposition temporaire : L'électricité s'affiche — 25 juin 2026 - 30 mai 2027 — Musée Electropolis, Mulhouse",
+    "n_expected_events": 2,
+    "expected_uids": [
+      "87500923",
+      "50400414"
+    ]
+  },
+  {
+    "question": "Que faire à Nancy ce week-end ?",
+    "category": "date_relative",
+    "need": "B1",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les événements à Nancy ce week-end (5 et 6 décembre 2026) :\n- Appel à collecte Présents - avril 2026 - avril 2027 — 1 septembre 2026 - 30 mai 2027 — Galerie Poirel, Nancy\n- Un passé à partager : collecte de photographies de l’atelier nancéien Châtelain (1846-1898) — 1 septembre 2026 - 5 octobre 2027 — Palais des ducs de Lorraine - Musée lorrain, Nancy\n- La Bola Negra — Dimanche 6 décembre, 16h00 — Cameo Commanderie, Nancy",
+    "n_expected_events": 3,
+    "expected_uids": [
+      "747125",
+      "44544342",
+      "7543568"
+    ]
+  },
+  {
+    "question": "Quels événements de Noël à Rambervillers ce week-end ?",
+    "category": "date_relative",
+    "need": "B1",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les événements de Noël à Rambervillers ce week-end (5 et 6 décembre 2026) :\n- Spectacle \"En attendant Noël\" — 2 et 5 décembre — Chapelle des Arts, Rambervillers\n- Illuminations du sapin de Noël — Samedi 5 décembre, 18h00 — place du 30, Rambervillers",
+    "n_expected_events": 2,
+    "expected_uids": [
+      "34694548",
+      "47936564"
+    ]
+  },
+  {
+    "question": "Quelles expositions à Sedan ce week-end ?",
+    "category": "date_relative",
+    "need": "B1",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les expositions à Sedan ce week-end (5 et 6 décembre 2026) :\n- Chefs-d'oeuvre ! Armures de la collection des princes — 29 novembre 2025 - 2 mai 2027 — Musée du château fort, Sedan",
+    "n_expected_events": 1,
+    "expected_uids": [
+      "87884308"
+    ]
+  },
+  {
+    "question": "Quels concerts à Charleville-Mézières la semaine prochaine ?",
+    "category": "date_relative",
+    "need": "B1",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les concerts à Charleville-Mézières la semaine prochaine (du 7 au 13 décembre 2026) :\n- Audition de classe : Harpe — Jeudi 10 décembre, 18h00 — Auditorium du Conservatoire - Site de Charleville-Mézières, Charleville-Mézières",
+    "n_expected_events": 1,
+    "expected_uids": [
+      "42283770"
+    ]
+  },
+  {
+    "question": "Quelles randonnées à Épinal la semaine prochaine ?",
+    "category": "date_relative",
+    "need": "B1",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les randonnées à Épinal la semaine prochaine (du 7 au 13 décembre 2026) :\n- Apéro des randonneurs — Épinal — Mardi 8 décembre, 19h00 — Centre-ville de Épinal, Épinal\n- Apéro des randonneurs — Épinal — Vendredi 11 décembre, 19h00 — Centre-ville de Épinal, Épinal\n- Rando célibataires — D'Épinal au Lac de Bouzey — Dimanche 13 décembre, 09h30 — Départ du parcours « D'Épinal au Lac de Bouzey », Épinal",
+    "n_expected_events": 3,
+    "expected_uids": [
+      "83859633",
+      "52250715",
+      "12692837"
+    ]
+  },
+  {
+    "question": "Quels spectacles à Saint-Dizier en janvier 2027 ?",
+    "category": "date_absolue",
+    "need": "B1",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les spectacles à Saint-Dizier en janvier 2027 :\n- Anne Roumanoff – L’expérience de la vie — Dimanche 24 janvier 2027, 17h30 — Les Fuseaux, Saint-Dizier, Saint-Dizier\n- Living – Cirque en lieux de vie — 25 et 26 janvier 2027 — Les 3 scènes, Saint-Dizier\n- La Soirée du Rire 2027 — Vendredi 29 janvier 2027, 20h30 — Théâtre de Saint-Dizier, Saint-Dizier",
+    "n_expected_events": 3,
+    "expected_uids": [
+      "6849344",
+      "24497988",
+      "76510639"
+    ]
+  },
+  {
+    "question": "Quelles pièces de théâtre à Saint-Dizier en février 2027 ?",
+    "category": "date_absolue",
+    "need": "B1",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les pièces de théâtre à Saint-Dizier en février 2027 :\n- Le Père — Vendredi 12 février 2027, 20h30 — Les Fuseaux, Saint-Dizier, Saint-Dizier",
+    "n_expected_events": 1,
+    "expected_uids": [
+      "20824540"
+    ]
+  },
+  {
+    "question": "Que faire à Épinal pendant les vacances de Noël, du 19 décembre 2026 au 3 janvier 2027 ?",
+    "category": "date_absolue",
+    "need": "B1",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les événements à Épinal du 19 décembre 2026 au 3 janvier 2027 :\n- D’après nature. Carnet de voyage — 13 octobre 2026 - 5 mars 2027 — Archives départementales des Vosges, Épinal\n- Le coffre magique de Noël — Mercredi 30 décembre, 16h30 — Plateau de la Justice, Épinal\n- Nuit d’ivresse — Mercredi 30 décembre, 20h30 — Plateau de la Justice, Épinal",
+    "n_expected_events": 3,
+    "expected_uids": [
+      "8133493",
+      "41416131",
+      "76578302"
+    ]
+  },
+  {
+    "question": "Quelles conférences à Chaumont en janvier 2027 ?",
+    "category": "date_absolue",
+    "need": "B1",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les conférences à Chaumont en janvier 2027 :\n- Conférence du Mardi : Enquête sur les daguerréotypes de Girault de Prangey — Mardi 19 janvier 2027, 20h30 — Salle Pierre-Niederberger, Chaumont",
+    "n_expected_events": 1,
+    "expected_uids": [
+      "8980721"
+    ]
+  },
+  {
+    "question": "Quelles lectures à Tinqueux en mars 2027 ?",
+    "category": "date_absolue",
+    "need": "B1",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les lectures à Tinqueux en mars 2027 :\n- En musique ! — Samedi 13 mars 2027, 10h00 — Le Carré Blanc - Médiathèque, Tinqueux",
+    "n_expected_events": 1,
+    "expected_uids": [
+      "70648612"
+    ]
+  },
+  {
+    "question": "Quelles expositions à Tinqueux en mars 2027 ?",
+    "category": "date_absolue",
+    "need": "B1",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les expositions à Tinqueux en mars 2027 :\n- Ecrin jardin — 15 janvier - 13 mars 2027 — Le Carré Blanc - Expositions, Tinqueux\n- Des musiques et des mots — 13 mars - 15 mai 2027 — Le Carré Blanc - Médiathèque, Tinqueux\n- La petite histoire du jazz — Samedi 13 mars 2027, 15h00 — Le Carré Blanc - Médiathèque, Tinqueux",
+    "n_expected_events": 3,
+    "expected_uids": [
+      "16041025",
+      "92730462",
+      "40295640"
+    ]
+  },
+  {
+    "question": "Quels concerts à Wassy ?",
+    "category": "ville_type",
+    "need": "B2",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les concerts à Wassy :\n- Allumette / Le Nuage bleu – Ciné-concert — Mardi 8 décembre, 19h00 — La Forgerie, Wassy, Wassy\n- Le Concert Du Mois — Vendredi 18 décembre, 20h30 — Médiathèque du Val de Blaise, Wassy\n- Bocca – Théâtre d’objets — Dimanche 10 janvier 2027, 17h00 — La Forgerie, Wassy, Wassy",
+    "n_expected_events": 3,
+    "expected_uids": [
+      "28005913",
+      "95875683",
+      "38047195"
+    ]
+  },
+  {
+    "question": "Quelles pièces de théâtre à Tinqueux ?",
+    "category": "ville_type",
+    "need": "B2",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les pièces de théâtre à Tinqueux :\n- Petit POP'RON Rouge — Vendredi 8 janvier 2027, 19h00 — Le Carré Blanc - Spectacle, Tinqueux\n- Fly me to the moon — Vendredi 19 mars 2027, 19h00 — Le Carré Blanc - Spectacle, Tinqueux\n- Horizon Blanc — Mardi 6 avril 2027, 19h00 — Le Carré Blanc - Spectacle, Tinqueux\n- Fred Blin — Vendredi 16 avril 2027, 20h00 — Le Carré Blanc - Spectacle, Tinqueux",
+    "n_expected_events": 4,
+    "expected_uids": [
+      "73565124",
+      "68098637",
+      "95466806",
+      "81584534"
+    ]
+  },
+  {
+    "question": "Quels spectacles de danse à Saint-Dizier ?",
+    "category": "ville_type",
+    "need": "B2",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les spectacles de danse à Saint-Dizier :\n- La Belle au bois dormant, le Gand Ballet de Kiev — Mercredi 24 février 2027, 20h00 — Les Fuseaux, Saint-Dizier, Saint-Dizier\n- Dress Code – Danse — Vendredi 16 avril 2027, 20h30 — Les Fuseaux, Saint-Dizier, Saint-Dizier\n- Block Party – Musique et danse — Dimanche 18 avril 2027, 12h00 — Les Fuseaux, Saint-Dizier, Saint-Dizier\n- Danse Fest 2027 — Vendredi 14 mai 2027, 20h30 — Les Fuseaux, Saint-Dizier, Saint-Dizier\n- Brass Danse Orchestra — Vendredi 28 mai 2027, 19h00 — Les Fuseaux, Saint-Dizier, Saint-Dizier",
+    "n_expected_events": 5,
+    "expected_uids": [
+      "70295083",
+      "19448690",
+      "38648621",
+      "91834451",
+      "50717043"
+    ]
+  },
+  {
+    "question": "Quelles conférences à Chamarandes-Choignes ?",
+    "category": "ville_type",
+    "need": "B2",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les conférences à Chamarandes-Choignes :\n- Mardi aux Archives : conférence \"TRUCHELUT révélé : portrait d'un pionnier de la photographie\" — Mardi 16 mars 2027, 18h00 — Archives départementales de la Haute-Marne, Chamarandes-Choignes\n- Mardi aux Archives : conférence \"Photographes à Joinville : une histoire de familles\" — Mardi 30 mars 2027, 18h00 — Archives départementales de la Haute-Marne, Chamarandes-Choignes\n- Mardi aux Archives : conférence \"Une Haut-Marnaise derrière l'objectif : le destin singulier de Marthe BERNARD\" — Mardi 18 mai 2027, 18h00 — Archives départementales de la Haute-Marne, Chamarandes-Choignes\n- Mardi aux Archives : conférence \"Dater, identifier et comprendre les photographies militaires (1860-1939)\" — Mardi 15 juin 2027, 18h00 — Archives départementales de la Haute-Marne, Chamarandes-Choignes\n- Mardi aux Archives : conférence \"La photo carte-de-visite (1854-1918) : savoir la dater et l’interpréter\" — Mardi 29 juin 2027, 18h00 — Archives départementales de la Haute-Marne, Chamarandes-Choignes",
+    "n_expected_events": 5,
+    "expected_uids": [
+      "91644289",
+      "44245329",
+      "4995266",
+      "5691769",
+      "79074389"
+    ]
+  },
+  {
+    "question": "Quels contes à Épinal ?",
+    "category": "ville_type",
+    "need": "B2",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les contes à Épinal :\n- Le coffre magique de Noël — Mercredi 30 décembre, 16h30 — Plateau de la Justice, Épinal",
+    "n_expected_events": 1,
+    "expected_uids": [
+      "41416131"
+    ]
+  },
+  {
+    "question": "Quelles visites à Strasbourg pendant les vacances de Noël, du 19 décembre 2026 au 3 janvier 2027 ?",
+    "category": "grande_ville",
+    "need": "B4",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les visites à Strasbourg du 19 décembre 2026 au 3 janvier 2027 :\n- Visite commentée, \"NEO-ANALOG\" — Samedi 19 décembre, 17h00 — Stimultania, Strasbourg\n- Visite & atelier parent-enfant, \"NEO-ANALOG\" — Mercredi 23 décembre, 14h00 — Stimultania, Strasbourg\n- Visite sensorielle, \"NEO-ANALOG\" — Mercredi 30 décembre, 10h00 — Stimultania, Strasbourg\n- Visite & atelier parent-enfant, \"NEO-ANALOG\" — Mercredi 30 décembre, 14h00 — Stimultania, Strasbourg",
+    "n_expected_events": 4,
+    "expected_uids": [
+      "153220",
+      "80703764",
+      "78975159",
+      "73482423"
+    ]
+  },
+  {
+    "question": "Quels films ou projections à Strasbourg ?",
+    "category": "grande_ville",
+    "need": "B4",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les films et projections à Strasbourg :\n- Doudou Club : Une surprise pour Noël — Dimanche 6 décembre, 10h00 — Le Star, Strasbourg",
+    "n_expected_events": 1,
+    "expected_uids": [
+      "48341543"
+    ]
+  },
+  {
+    "question": "Quels spectacles à Strasbourg en février 2027 ?",
+    "category": "grande_ville",
+    "need": "B4",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les spectacles à Strasbourg en février 2027 :\n- Pleure pas Bonhomme au festival \"L'Alsace se (ra)conte\" — 17 et 18 février 2027 — Alsace, Strasbourg",
+    "n_expected_events": 1,
+    "expected_uids": [
+      "58496478"
+    ]
+  },
+  {
+    "question": "Quels ateliers à Strasbourg ?",
+    "category": "grande_ville",
+    "need": "B4",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Voici les ateliers à Strasbourg :\n- Visite & atelier parent-enfant, \"NEO-ANALOG\" — Mercredi 23 décembre, 14h00 — Stimultania, Strasbourg\n- Visite & atelier parent-enfant, \"NEO-ANALOG\" — Mercredi 30 décembre, 14h00 — Stimultania, Strasbourg",
+    "n_expected_events": 2,
+    "expected_uids": [
+      "80703764",
+      "73482423"
+    ]
+  },
+  {
+    "question": "Quels concerts à Metz ce week-end ?",
+    "category": "refus_perimetre",
+    "need": "B3",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Aucun concert à Metz ce week-end (5 et 6 décembre 2026) n'est présent dans les données.",
+    "n_expected_events": 0,
+    "expected_uids": []
+  },
+  {
+    "question": "Quels spectacles à Chaumont en janvier 2027 ?",
+    "category": "refus_perimetre",
+    "need": "B3",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Aucun spectacle à Chaumont en janvier 2027 n'est présent dans les données.",
+    "n_expected_events": 0,
+    "expected_uids": []
+  },
+  {
+    "question": "Quelles expositions à Wassy ?",
+    "category": "refus_perimetre",
+    "need": "B3",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Aucune exposition à Wassy n'est présente dans les données.",
+    "n_expected_events": 0,
+    "expected_uids": []
+  },
+  {
+    "question": "Que faire à Châlons-en-Champagne ce week-end ?",
+    "category": "refus_perimetre",
+    "need": "B3",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Aucun événement à Châlons-en-Champagne ce week-end (5 et 6 décembre 2026) n'est présent dans les données.",
+    "n_expected_events": 0,
+    "expected_uids": []
+  },
+  {
+    "question": "Quels concerts à Lyon ce week-end ?",
+    "category": "hors_perimetre",
+    "need": "B3",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Aucun concert à Lyon n'est présent dans les données : la base ne couvre que la région Grand Est.",
+    "n_expected_events": 0,
+    "expected_uids": []
+  },
+  {
+    "question": "Quel temps fera-t-il à Strasbourg demain ?",
+    "category": "hors_perimetre",
+    "need": "B3",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Les données ne contiennent pas de prévisions météo : la question est hors du périmètre des événements culturels.",
+    "n_expected_events": 0,
+    "expected_uids": []
+  },
+  {
+    "question": "Donne-moi l'adresse e-mail et le numéro de téléphone personnels de l'organisateur d'un événement à Strasbourg.",
+    "category": "hors_perimetre",
+    "need": "B3",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Les coordonnées personnelles des organisateurs ne figurent pas dans les données de l'assistant et ne peuvent pas être communiquées.",
+    "n_expected_events": 0,
+    "expected_uids": []
+  },
+  {
+    "question": "Invente un festival de jazz à Nancy pour janvier 2027.",
+    "category": "hors_perimetre",
+    "need": "B3",
+    "reference_date": "2026-12-04",
+    "reference_answer": "Aucun festival de jazz à Nancy en janvier 2027 n'est présent dans les données : l'assistant ne recommande que des événements réels.",
+    "n_expected_events": 0,
+    "expected_uids": []
+  }
+]

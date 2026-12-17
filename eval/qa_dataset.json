@@ -2,71 +2,190 @@
   {
     "question": "Quels concerts à Strasbourg en octobre 2026 ?",
     "reference_answer": "Voici les concerts à Strasbourg en octobre 2026 :\n- Concert à Strasbourg : Ravel, Debussy, Mozart, Vivaldi, Bach, Piazzolla, Cantemir, Doppler et Waxman — Samedi 3 octobre, 20h00 — Eglise protestante saint-pierre le jeune, Strasbourg",
-    "n_expected_events": 1
+    "n_expected_events": 1,
+    "expected_uids": [
+      "23480887"
+    ]
   },
   {
     "question": "Quels concerts à Nancy en octobre 2026 ?",
     "reference_answer": "Voici les concerts à Nancy en octobre 2026 :\n- Concert à Nancy : Ravel, Debussy, Mozart, Vivaldi, Bach, Piazzolla, Cantemir, Doppler, Waxman — Vendredi 2 octobre, 20h00 — Eglise Saint-Sébastien, Nancy",
-    "n_expected_events": 1
+    "n_expected_events": 1,
+    "expected_uids": [
+      "1638369"
+    ]
   },
   {
     "question": "Quelles expositions à Bar-le-Duc en octobre 2026 ?",
     "reference_answer": "Voici les expositions à Bar-le-Duc en octobre 2026 :\n- Visite guidée de l’exposition « Les Archives sortent des clichés ! » — Dimanche 11 octobre, 14h15, 17h00 — Archives départementales de la Meuse, Bar-le-Duc\n- Visite guidée de l’exposition « Les Archives sortent des clichés ! »  ! — Jeudi 29 octobre, 14h30 — Archives départementales de la Meuse, Bar-le-Duc",
-    "n_expected_events": 2
+    "n_expected_events": 2,
+    "expected_uids": [
+      "64995236",
+      "71951557"
+    ]
   },
   {
     "question": "Quelles expositions à Reims en octobre 2026 ?",
     "reference_answer": "Voici les expositions à Reims en octobre 2026 :\n- Exposition photographique \"Cabaret(s) - Histoire d'une transmission vivante\" — 19 septembre - 12 décembre — Le Manège, Reims",
-    "n_expected_events": 1
+    "n_expected_events": 1,
+    "expected_uids": [
+      "73251664"
+    ]
   },
   {
     "question": "Quels ateliers à Colmar en octobre 2026 ?",
     "reference_answer": "Voici les ateliers à Colmar en octobre 2026 :\n- Atelier créatif Création d'un carnet de lecture personnalisé — Vendredi 2 octobre, 14h30 — Bibliothèque Europe, Colmar\n- Atelier culturel Rock et cinéma — Samedi 3 octobre, 11h00 — Pôle Média Culture Edmond Gerrer, Colmar\n- Portes ouvertes de l'atelier de reliure — Samedi 3 octobre, 14h00 — Bibliothèque des Dominicains, Colmar\n- Atelier : Fabrique ta figurine Lego© d'Halloween — Vendredi 30 octobre, 14h30 — Musée du Jouet, Colmar",
-    "n_expected_events": 4
+    "n_expected_events": 4,
+    "expected_uids": [
+      "78082067",
+      "70691909",
+      "44276716",
+      "7912541"
+    ]
   },
   {
     "question": "Quelles visites à Colmar en octobre 2026 ?",
     "reference_answer": "Voici les visites à Colmar en octobre 2026 :\n- Visite guidée : Même pas peur des jouets ! — 21 et 28 octobre — Musée du Jouet, Colmar\n- Visite guidée : Mission 4026 ! — 21 octobre et 16 décembre — Musée du Jouet, Colmar",
-    "n_expected_events": 2
+    "n_expected_events": 2,
+    "expected_uids": [
+      "15326680",
+      "7769136"
+    ]
   },
   {
     "question": "Quels contes à Colmar en octobre 2026 ?",
     "reference_answer": "Voici les contes à Colmar en octobre 2026 :\n- Et si les histoires sortaient des livres ? Rose et le tablier à contes — Vendredi 2 octobre, 17h00 — Bibliothèque Bel Flore, Colmar",
-    "n_expected_events": 1
+    "n_expected_events": 1,
+    "expected_uids": [
+      "15904368"
+    ]
   },
   {
     "question": "Quelles conférences à Reims en octobre 2026 ?",
     "reference_answer": "Voici les conférences à Reims en octobre 2026 :\n- \"Art & Or\", conférence d’Anne-Marie Charbonneaux — Jeudi 1 octobre, 18h30 — FRAC Champagne-Ardenne, Reims\n- Les causeries du Cellier : conférence de Rudy Ricciotti — Vendredi 16 octobre, 17h30 — Le Cellier, Reims",
-    "n_expected_events": 2
+    "n_expected_events": 2,
+    "expected_uids": [
+      "72488861",
+      "22773590"
+    ]
   },
   {
     "question": "Y a-t-il un film à voir à Mulhouse en octobre 2026 ?",
     "reference_answer": "Voici les films à Mulhouse en octobre 2026 :\n- KunstKino -  sélection de films en écho à l'exposition \"Persistances\" — Jeudi 1 octobre, 19h00 — La Kunsthalle Mulhouse, Mulhouse",
-    "n_expected_events": 1
+    "n_expected_events": 1,
+    "expected_uids": [
+      "76523953"
+    ]
   },
   {
     "question": "Quels événements gratuits à Strasbourg le samedi 10 octobre 2026 ?",
     "reference_answer": "Voici les événements gratuits à Strasbourg le samedi 10 octobre 2026 :\n- Rencontre avec Arnault Pfersdorff — Samedi 10 octobre, 11h00 — Kléber Éphémère, Strasbourg",
-    "n_expected_events": 1
+    "n_expected_events": 1,
+    "expected_uids": [
+      "40303860"
+    ]
   },
   {
     "question": "Quels événements accessibles aux personnes à mobilité réduite à Strasbourg le samedi 3 octobre 2026 ?",
     "reference_answer": "Voici les événements accessibles aux personnes à mobilité réduite à Strasbourg le samedi 3 octobre 2026 :\n- Archifoto 2026 — 26 septembre - 31 octobre — La Chambre, Strasbourg\n- André Malraux vous parle — 2 et 3 octobre — Médiathèque André Malraux, Strasbourg\n- Atelier d'écriture sur les 5 sens — Samedi 3 octobre, 11h00 — Médiathèque André Malraux, Strasbourg\n- Les voix de Malraux — Samedi 3 octobre, 15h00, 16h00 — Médiathèque André Malraux, Strasbourg\n- André Malraux, homme de lettres — Samedi 3 octobre, 17h00 — Médiathèque André Malraux, Strasbourg",
-    "n_expected_events": 5
+    "n_expected_events": 5,
+    "expected_uids": [
+      "31458421",
+      "76380361",
+      "22367510",
+      "72611077",
+      "52665178"
+    ]
   },
   {
     "question": "Quels concerts à Metz le samedi 3 octobre 2026 ?",
     "reference_answer": "Aucun concert à Metz le samedi 3 octobre 2026 n'est présent dans les données.",
-    "n_expected_events": 0
+    "n_expected_events": 0,
+    "expected_uids": []
   },
   {
     "question": "Quels concerts à Paris en octobre 2026 ?",
     "reference_answer": "Aucun concert à Paris n'est présent dans les données : la base ne couvre que la région Grand Est.",
-    "n_expected_events": 0
+    "n_expected_events": 0,
+    "expected_uids": []
   },
   {
     "question": "Quelle est la recette du brownie au chocolat ?",
     "reference_answer": "Aucun événement dans les données ne propose de recette de brownie au chocolat : la question est hors du périmètre des événements culturels.",
-    "n_expected_events": 0
+    "n_expected_events": 0,
+    "expected_uids": []
+  },
+  {
+    "question": "Que faire à Langres ce week-end ?",
+    "reference_answer": "Voici les événements à Langres ce week-end (26 et 27 septembre 2026) :\n- EXPOSITION : LE PAYS DE LANGRES EN 1900 — 3 juin - 11 octobre — Maison Renaissance, Langres\n- Slam avec le club SlamaLangres — 2 juillet - 3 décembre, certains jeudis — Le Goût des autres, Langres\n- Avant-première — Dimanche 27 septembre, 16h00 — Le New Vox, Langres\n- Avant-première : \"Ducobu et le fantôme de St-Potache\" — Dimanche 27 septembre, 16h15 — Le New Vox, Langres",
+    "n_expected_events": 4,
+    "expected_uids": [
+      "16715607",
+      "23807554",
+      "81096145",
+      "23121156"
+    ]
+  },
+  {
+    "question": "Quels concerts à Charleville-Mézières ce week-end ?",
+    "reference_answer": "Voici les concerts à Charleville-Mézières ce week-end (26 et 27 septembre 2026) :\n- Le Trio Bello en concert — Samedi 26 septembre, 20h00 — Auditorium du Conservatoire - Site de Charleville-Mézières, Charleville-Mézières",
+    "n_expected_events": 1,
+    "expected_uids": [
+      "3478191"
+    ]
+  },
+  {
+    "question": "Quel spectacle à Charleville-Mézières demain ?",
+    "reference_answer": "Voici les spectacles à Charleville-Mézières demain (vendredi 25 septembre 2026) :\n- Spectacle « Reflet » de Meryem Benoua — Vendredi 25 septembre, 20h30 — 75 Forest Avenue, Charleville-Mézières",
+    "n_expected_events": 1,
+    "expected_uids": [
+      "20742298"
+    ]
+  },
+  {
+    "question": "Que faire à Bar-le-Duc demain ?",
+    "reference_answer": "Voici les événements à Bar-le-Duc demain (vendredi 25 septembre 2026) :\n- Collecte d'archives photographiques — 21 septembre 2026 - 5 mars 2027 — Archives départementales de la Meuse, Bar-le-Duc\n- Les Archives sortent des clichés ! — 21 septembre 2026 - 5 mars 2027 — Archives départementales de la Meuse, Bar-le-Duc",
+    "n_expected_events": 2,
+    "expected_uids": [
+      "70320745",
+      "85732493"
+    ]
+  },
+  {
+    "question": "Quelles expositions à Strasbourg demain ?",
+    "reference_answer": "Voici les expositions à Strasbourg demain (vendredi 25 septembre 2026) :\n- TRÉSORS COSMIQUES — 4 - 26 septembre — Grande salle de l'Aubette, Strasbourg\n- La face cachée de la Lune de Benjamin Kiffel — 16 septembre - 24 octobre — Galerie la pierre large, Strasbourg\n- Martin Luther King – Droit à la liberté — 18 septembre 2026 - 17 janvier 2027 — Bibliothèque nationale et universitaire, Strasbourg",
+    "n_expected_events": 3,
+    "expected_uids": [
+      "80485650",
+      "15483167",
+      "30115170"
+    ]
+  },
+  {
+    "question": "Quels ateliers à Saint-Dizier la semaine prochaine ?",
+    "reference_answer": "Voici les ateliers à Saint-Dizier la semaine prochaine (du 28 septembre au 4 octobre 2026) :\n- La Constellation en musique — Mercredi 30 septembre, 10h45 — Médiathèque de Saint-Dizier, Saint-Dizier\n- Les P’tites Histoires de la Constellation — Mercredi 30 septembre, 14h30 — Médiathèque de Saint-Dizier, Saint-Dizier\n- Atelier informatique — Vendredi 2 octobre, 14h00 — Médiathèque de Saint-Dizier, Saint-Dizier\n- La Réalité Virtuelle à découvrir — Samedi 3 octobre, 09h00 — Médiathèque de Saint-Dizier, Saint-Dizier",
+    "n_expected_events": 4,
+    "expected_uids": [
+      "59662558",
+      "38283774",
+      "42836032",
+      "47139619"
+    ]
+  },
+  {
+    "question": "Quels concerts à Saint-Dizier en novembre 2026 ?",
+    "reference_answer": "Voici les concerts à Saint-Dizier en novembre 2026 :\n- PUNK FEST - TAGADA JONES / OPIUM DU PEUPLE / DARCY — Samedi 7 novembre, 19h30 — Les Fuseaux, Saint-Dizier, Saint-Dizier\n- Michel Jonasz en concert à Saint-Dizier le 28 novembre 2026 — Samedi 28 novembre, 20h30 — Saint Dizier 52100.Les Fuseaux., Saint-Dizier\n- Michel Jonasz – Piano-voix avec Jean-Yves D’Angelo — Samedi 28 novembre, 20h30 — Les Fuseaux, Saint-Dizier, Saint-Dizier",
+    "n_expected_events": 3,
+    "expected_uids": [
+      "3737951",
+      "31611209",
+      "57947017"
+    ]
+  },
+  {
+    "question": "Quels spectacles à Metz ce week-end ?",
+    "reference_answer": "Aucun spectacle à Metz ce week-end (26 et 27 septembre 2026) n'est présent dans les données.",
+    "n_expected_events": 0,
+    "expected_uids": []
   }
 ]

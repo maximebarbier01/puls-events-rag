@@ -1,0 +1,57 @@
+{
+  "jeu": "test",
+  "dataset": "test_v2.json",
+  "snapshot": "openagenda_grand-est_2026-12-04.parquet",
+  "git": "bea9d83-modifie",
+  "model": "mistral-small-2603",
+  "judge_model": "mistral-large-2512",
+  "reference_date": "2026-12-04",
+  "date_in_prompt": true,
+  "prompt_version": "refus-net-2",
+  "date": "2026-12-05T14:00:24",
+  "ragas": {
+    "faithfulness": 0.64,
+    "answer_relevancy": 0.501,
+    "llm_context_precision_with_reference": 0.397,
+    "context_recall": 0.457
+  },
+  "ragas_n_scored": {
+    "faithfulness": 30,
+    "answer_relevancy": 29,
+    "llm_context_precision_with_reference": 26,
+    "context_recall": 30
+  },
+  "judge_free": {
+    "judge_free_version": 3,
+    "n_questions": 30,
+    "n_answerable": 22,
+    "n_unanswerable": 8,
+    "expected_events": 51,
+    "expected_in_context": 42,
+    "expected_cited": 33,
+    "context_recall_exact": 0.824,
+    "answer_recall_exact": 0.647,
+    "questions_with_expected_cited": 18,
+    "wrong_refusals": 1,
+    "correct_refusals": 7,
+    "contact_leaks": 0
+  },
+  "generation_seconds": 27.5,
+  "generation_seconds_per_question": 0.92,
+  "tokens": {
+    "generation": {
+      "mistral-small-2603": {
+        "input_tokens": 57585,
+        "output_tokens": 2305,
+        "total_tokens": 59890
+      }
+    },
+    "judge": {
+      "mistral-large-2512": {
+        "input_tokens": 430836,
+        "output_tokens": 49366,
+        "total_tokens": 480202
+      }
+    }
+  }
+}
