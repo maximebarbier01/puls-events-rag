@@ -11,9 +11,11 @@ import streamlit as st
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from streamlit.testing.v1 import AppTest
 
+import app.core.demo_index as demo_index
 import app.core.refresh as refresh
 import app.rag.chain as chain
 import app.vectorstore.build as build
+from app.core.demo_index import build_published_index
 from tests.test_demo import _raw_events
 
 SCRIPT = str(Path(__file__).resolve().parent.parent / "demo" / "streamlit_app.py")
@@ -21,6 +23,13 @@ SCRIPT = str(Path(__file__).resolve().parent.parent / "demo" / "streamlit_app.py
 
 @pytest.fixture
 def demo(monkeypatch, tmp_path, fake_embeddings):
+    # Index « publié » dans un dossier local, servi à la place de la release GitHub (D21).
+    release = tmp_path / "release"
+    build_published_index(release, fake_embeddings, fetch=_raw_events)
+    monkeypatch.setattr(
+        demo_index, "http_get", lambda url: (release / url.rsplit("/", 1)[1]).read_bytes()
+    )
+    # Repli (release inaccessible) : construction sur place, sans réseau.
     original_refresh = refresh.refresh_state
     monkeypatch.setattr(
         refresh, "refresh_state", lambda state: original_refresh(state, fetch=_raw_events)
@@ -44,6 +53,18 @@ def test_page_shows_ai_notice_licence_and_refresh_date(demo):
     assert "intelligence artificielle" in demo.info[0].value
     footer = " ".join(c.value for c in demo.caption)
     assert "Licence Ouverte" in footer and "dernière mise à jour" in footer
+    # Index téléchargé depuis la release, pas reconstruit sur place.
+    assert list((Path(tempfile.gettempdir()) / "puls-events-demo" / "index").glob("*/index.faiss"))
+    assert not (Path(tempfile.gettempdir()) / "puls-events-demo" / "raw.parquet").exists()
+
+
+def test_page_builds_the_corpus_when_the_release_is_unreachable(demo, monkeypatch):
+    def offline(url):
+        raise ConnectionError("GitHub indisponible")
+
+    monkeypatch.setattr(demo_index, "http_get", offline)
+    demo.run()
+    assert not demo.exception
     assert (Path(tempfile.gettempdir()) / "puls-events-demo" / "index" / "index.faiss").exists()
 
 
