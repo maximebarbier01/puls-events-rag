@@ -30,8 +30,13 @@ Une ligne par séance de travail. Durée en heures, arrondie au quart d'heure.
 
 | Date | Phase | Activité | Durée (h) |
 |---|---|---|---|
-| 04/12/2026 | 0 | Lecture des consignes OC, choix du projet, tag `v1.0.0`, protocole d'évaluation | à compléter |
-| 04/12/2026 | 0 | Snapshot du 04/12, jeu de test v2, contrôle sans juge, mesure de la v1 (3 exécutions), relecture des verdicts | à compléter |
+| 04/12/2026 | 0 → 1 bis | Lecture des consignes OC, choix du projet, tag `v1.0.0`, protocole d'évaluation ; snapshot du 04/12, jeu de test v2, contrôle sans juge, mesure de la v1, relecture des verdicts ; phase 1 ; juge Large 3 | ≈ 5,5 (estimé) |
+| 05/12/2026 | 1 bis, 2, 4 | Comparaison des générateurs, consigne `refus-net-2` (dev puis test), première version de la démo | ≈ 3 (estimé) |
+| 12/12/2026 | 4 | Bascule de la démo vers Streamlit Community Cloud (D20) | ≈ 0,5 (estimé) |
+| 17/12/2026 | 4, release, 5 | Mise en ligne, index préconstruit (D21), billetteries (D22), release 2.0.0 et hotfix 2.0.1, rapport | ≈ 3 (estimé) |
+| **Total** | | | **≈ 12** |
+
+Durées non relevées pendant les séances : estimées le 17/12 à partir de l'activité des sessions de travail (pauses de plus de 30 min exclues). Le travail hors session (relecture, configuration de Streamlit et des secrets) n'est pas compté : les durées réelles sont un peu plus élevées.
 
 ## 3. Coûts
 
@@ -42,6 +47,7 @@ Les scénarios budgétaires prévisionnels vont dans le rapport (section 4.2).
 |---|---|---|---|---|
 | 04/12/2026 | API Mistral — génération + juge Ragas | Baseline v1 sur le jeu de test : 3 exécutions × 30 questions, `mistral-small-latest` (générateur et juge) | **≤ 0,20** | console Mistral, Subscription : dépense pay-as-you-go cumulée du mois = 0,2 € au 04/12 (majorant : inclut tout usage depuis le 1er décembre) ; plafond mensuel fixé à 10 € |
 | 04/12/2026 | API Mistral — phase 1 + pilote du juge | Depuis le relevé précédent : A/B dev (6 exécutions × 22 questions, `mistral-small`), mesure test de la phase 1 (3 × 30), pilote de rejugement GLM-5.3 (1 archive dev, 858 159 tokens dont 538 005 en sortie), quelques appels d'essai | **2,74** (2,94 − 0,20) | console Mistral, Subscription : dépense cumulée du mois = 2,94 € au 04/12 vers 16 h. Répartition par modèle à lire dans Usage ; estimation au tarif public : ~2,4 € pour le seul pilote GLM |
+| 17/12/2026 | API Mistral — phases 1 bis, 2, CI, démo | Depuis le relevé précédent : rejugements Large 3 et comparaison des générateurs (phase 1 bis), mise au point du prompt (phase 2), mesures uniques sur le test, évaluations Ragas en CI sur `main`, questions de la démo en ligne | **4,33** (7,27 − 2,94) | console Mistral, Subscription : dépense cumulée du mois = 7,27 € au 17/12 (plafond 10 €). Répartition par modèle à lire dans Usage |
 | | API Mistral — évaluation | | | console Mistral |
 | | API Mistral — génération | | | console Mistral |
 | | Hébergement démo | | | facture hébergeur |
